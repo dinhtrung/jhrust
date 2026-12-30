@@ -157,6 +157,13 @@ fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/admin/users", handlers::user::admin_routes())
         .nest("/authorities", handlers::user::authority_routes())
         .nest("/account", handlers::account::routes())
+        .nest("/currencies", handlers::currency::routes())
+        .nest("/wallets", handlers::wallet::routes())
+        .nest("/categories", handlers::category::routes())
+        .nest("/events", handlers::event::routes())
+        .nest("/transactions", handlers::transaction::routes())
+        .nest("/budgets", handlers::budget::routes())
+        .nest("/recurring-transactions", handlers::recurring_transaction::routes())
         // jhipster-needle-add-entity-route - JHipster will add entity routes here
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
 

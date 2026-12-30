@@ -1,0 +1,50 @@
+{
+  "annotations": {
+    "changelogDate": "20261230070704"
+  },
+  "applications": ["*"],
+  "documentation": "Money Lover clone — JHipster domain model for jhrust (Rust blueprint, MongoDB).\\n\\nMirrors the MoneyLover app model that drives the CSV export columns:\\nID, Note, Amount, Category, Account, Currency, Date, Event, Exclude Report\\n-> Transaction.note, Transaction.amount, Category, Wallet (Account),\\nCurrency, Transaction.transactionDate, Event, Transaction.excludeReport\\n\\nString-typed \"enum\" fields instead of JDL enums (the Rust blueprint has no enum\\ncode generator). Allowed values documented per field.",
+  "fields": [
+    {
+      "fieldName": "code",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "minlength", "maxlength"],
+      "fieldValidateRulesMaxlength": "3",
+      "fieldValidateRulesMinlength": "3"
+    },
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "100"
+    },
+    {
+      "fieldName": "symbol",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "10"
+    },
+    {
+      "fieldName": "decimalPlaces",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "4",
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "exchangeRate",
+      "fieldType": "Double",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "active",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "name": "Currency",
+  "pagination": "pagination",
+  "relationships": [],
+  "searchEngine": "no"
+}

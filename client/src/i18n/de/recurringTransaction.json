@@ -1,0 +1,33 @@
+{
+  "jhrustApp": {
+    "recurringTransaction": {
+      "home": {
+        "title": "Recurring Transactions",
+        "refreshListLabel": "Liste aktualisieren",
+        "createLabel": "Recurring Transaction erstellen",
+        "createOrEditLabel": "Recurring Transaction erstellen oder bearbeiten",
+        "notFound": "Keine Recurring Transactions gefunden"
+      },
+      "created": "Recurring Transaction erstellt mit ID {{ param }}",
+      "updated": "Recurring Transaction aktualisiert mit ID {{ param }}",
+      "deleted": "Recurring Transaction gelöscht mit ID {{ param }}",
+      "delete": {
+        "question": "Soll Recurring Transaction {{ id }} wirklich dauerhaft gelöscht werden?"
+      },
+      "detail": {
+        "title": "Recurring Transaction"
+      },
+      "id": "ID",
+      "name": "Name",
+      "amount": "Amount",
+      "frequency": "Frequency",
+      "intervalCount": "Interval Count",
+      "nextRunDate": "Next Run Date",
+      "active": "Active",
+      "note": "Note",
+      "category": "Category",
+      "wallet": "Wallet",
+      "owner": "Owner"
+    }
+  }
+}

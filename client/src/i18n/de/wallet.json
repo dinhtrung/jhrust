@@ -1,0 +1,36 @@
+{
+  "jhrustApp": {
+    "wallet": {
+      "home": {
+        "title": "Wallets",
+        "refreshListLabel": "Liste aktualisieren",
+        "createLabel": "Wallet erstellen",
+        "createOrEditLabel": "Wallet erstellen oder bearbeiten",
+        "notFound": "Keine Wallets gefunden"
+      },
+      "created": "Wallet erstellt mit ID {{ param }}",
+      "updated": "Wallet aktualisiert mit ID {{ param }}",
+      "deleted": "Wallet gelöscht mit ID {{ param }}",
+      "delete": {
+        "question": "Soll Wallet {{ id }} wirklich dauerhaft gelöscht werden?"
+      },
+      "detail": {
+        "title": "Wallet"
+      },
+      "id": "ID",
+      "name": "Name",
+      "walletType": "Wallet Type",
+      "currencyCode": "Currency Code",
+      "initialBalance": "Initial Balance",
+      "currentBalance": "Current Balance",
+      "creditLimit": "Credit Limit",
+      "statementDay": "Statement Day",
+      "paymentDueDay": "Payment Due Day",
+      "icon": "Icon",
+      "color": "Color",
+      "excludeFromReport": "Exclude From Report",
+      "archived": "Archived",
+      "owner": "Owner"
+    }
+  }
+}
