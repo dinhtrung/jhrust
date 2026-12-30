@@ -90,6 +90,16 @@ and `Event` are matched by name against existing records; unresolved rows are re
 their row number. Rejected alternatives: auto-creating missing categories/wallets (typos
 fork the category tree) and silently skipping rows (hides broken exports).
 
+### D10. Multi-user means isolated accounts, not shared wallets
+
+Every registered account owns its own ledger: registration is open and immediately activated
+(email is disabled — `.yo-rc.json` has `enableEmail: false`), administrators manage users and
+authorities under `/api/admin/users` and `/api/authorities`, and the profile lives at
+`/api/account`. Sharing a wallet between accounts (the Money Lover family plan) is out of
+scope for this change set and listed as an open question.
+Rejected alternative: shipping shared wallets in the same change — it needs an invite,
+membership and per-member permission model that `moneylover.jdl` does not carry.
+
 ## Decisions ledger
 
 | Decision | Carried by |
@@ -103,6 +113,7 @@ fork the category tree) and silently skipping rows (hides broken exports).
 | D7 one-category budgets | `budget-management` — Budgets are per category |
 | D8 ownership + audit from token | `user-access-control` — Per-user ownership isolation; Audit fields |
 | D9 idempotent CSV import | `transaction-import-export` — CSV import is idempotent by ID; CSV import name resolution |
+| D10 isolated multi-user accounts | `multi-user-management` — Self-registration; Administrator user management; `user-access-control` — Per-user ownership isolation |
 
 ## Risks
 
@@ -130,3 +141,7 @@ fork the category tree) and silently skipping rows (hides broken exports).
    endpoint? Assumed on read plus an explicit trigger endpoint.
 5. Which currency is the reporting currency and where is it configured? Assumed a single
    configured currency (`VND`).
+6. Do multiple users ever share a wallet (Money Lover family plan), or is every account's
+   ledger isolated? Assumed isolated until answered (D10).
+7. When a user is deleted, what happens to their wallets and transactions? Assumed cascade
+   delete of the owned records.

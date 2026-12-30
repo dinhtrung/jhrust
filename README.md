@@ -1,5 +1,10 @@
 # jhrust
 
+> **Non-profit, learning-only project.** jhrust is a personal study clone of the Money Lover
+> app (moneylover.me), built purely to learn JHipster with the Rust blueprint (Axum + MongoDB).
+> It is not affiliated with, endorsed by or connected to Money Lover; it is not offered for
+> commercial use, sale or as a hosted service. Money Lover and its marks belong to their owner.
+
 This application was generated using JHipster 9.5.0 with the Rust blueprint.
 
 ## Technology Stack

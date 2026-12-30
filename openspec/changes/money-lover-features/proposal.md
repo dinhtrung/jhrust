@@ -11,9 +11,11 @@ recurrence) is unplanable until that contract exists.
 
 ## What Changes
 
-- Add one OpenSpec change set that writes the Money Lover feature contract as ten new
+- Add one OpenSpec change set that writes the Money Lover feature contract as eleven new
   capabilities, each derived from `moneylover.jdl` and the owner's real Money Lover export
   (`ID,Note,Amount,Category,Account,Currency,Date,Event,Exclude Report`).
+- Mark the repository's purpose in `README.md`: non-profit, learning-only clone of Money
+  Lover, not affiliated with Money Lover and not offered commercially.
 - No code change in this MR: docs-only. Implementation tasks are listed in `tasks.md` and
   remain unticked; each capability lands as its own implementation change.
 
@@ -34,6 +36,7 @@ recurrence) is unplanable until that contract exists.
 | Monthly income/expense summary, category breakdown, net cash flow | `reporting` |
 | CSV export/import in the Money Lover 9-column format | `transaction-import-export` |
 | Login, roles, per-user data, audit trail | `user-access-control` |
+| Multiple user accounts: self-registration, own profile, password change, admin user management, authorities | `multi-user-management` |
 
 ### Not in this change set (known Money Lover features deferred)
 
@@ -57,6 +60,8 @@ recurrence) is unplanable until that contract exists.
 - `reporting`: monthly totals, category breakdown, excluded-transaction section.
 - `transaction-import-export`: Money Lover CSV export and import.
 - `user-access-control`: JWT auth, roles, ownership and audit fields.
+- `multi-user-management`: self-registration, remember-me session, own profile, password change,
+  admin user management, authorities catalogue, credential-free user directory.
 
 ### Modified Capabilities
 
@@ -64,8 +69,9 @@ recurrence) is unplanable until that contract exists.
 
 ## Impact
 
-- `openspec/changes/money-lover-features/` only: `proposal.md`, `design.md`, `tasks.md`,
-  `.openspec.yaml` and ten `specs/<capability>/spec.md` files.
+- `openspec/changes/money-lover-features/`: `proposal.md`, `design.md`, `tasks.md`,
+  `question.md`, `.openspec.yaml` and eleven `specs/<capability>/spec.md` files.
+- `README.md`: adds the non-profit, learning-only project notice at the top.
 - No source, dependency, schema or migration change.
 - Grounded in `moneylover.jdl:13-97`, `server/src/main.rs:174-199`,
   `server/src/handlers/*.rs` and `server/src/dto/*_dto.rs` as they stand on `main`.

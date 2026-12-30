@@ -67,3 +67,13 @@ Unbuilt plan; tick each task with the evidence named.
 - [ ] 11.2 Filter list/read/update/delete by owner; cross-user read returns 404 — Evidence: `cargo test cross_user_read_returns_404` for each of the seven entity handlers.
 - [ ] 11.3 Set audit fields in the service layer and ignore client-supplied values — Evidence: `cargo test create_stamps_audit_fields`.
 - [ ] 11.4 Verify `ROLE_ADMIN` is required for `/api/admin/users` — Evidence: `cargo test admin_route_requires_admin_role`.
+
+## 12. Multi-user accounts (`multi-user-management`)
+
+- [ ] 12.1 Verify self-registration: `/api/register` lower-cases login/email, rejects duplicates with 400, rejects passwords outside 4–100, creates an activated `ROLE_USER` account — Evidence: `cargo test register_creates_activated_user_with_role_user` and `cargo test register_duplicate_login_rejected`.
+- [ ] 12.2 Verify `rememberMe` extends the token lifetime and the token is returned in the response header and as `idToken` — Evidence: `cargo test remember_me_extends_token_lifetime`.
+- [ ] 12.3 Verify `/api/account` GET/POST: login immutable, email uniqueness enforced across accounts — Evidence: `cargo test account_update_rejects_email_of_another_user`.
+- [ ] 12.4 Verify change-password: wrong current password 400, new password authenticates, old password stops working — Evidence: `cargo test change_password_swaps_credential`.
+- [ ] 12.5 Verify `/api/admin/users` CRUD requires `ROLE_ADMIN` and a deleted user can no longer authenticate — Evidence: `cargo test admin_delete_user_removes_login`.
+- [ ] 12.6 Verify `/api/authorities` catalogue starts with `ROLE_USER` and `ROLE_ADMIN` and authority assignment changes a user's access — Evidence: `cargo test authority_assignment_grants_access`.
+- [ ] 12.7 Verify `/api/users` never returns a password hash and is paginated with `X-Total-Count` — Evidence: `cargo test user_directory_has_no_credential_field`.
