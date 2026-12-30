@@ -1,0 +1,97 @@
+/**
+ * Money Lover clone — JHipster domain model for jhrust (Rust blueprint, MongoDB).
+ *
+ * Mirrors the MoneyLover app model that drives the CSV export columns:
+ *   ID, Note, Amount, Category, Account, Currency, Date, Event, Exclude Report
+ *   -> Transaction.note, Transaction.amount, Category, Wallet (Account),
+ *      Currency, Transaction.transactionDate, Event, Transaction.excludeReport
+ *
+ * String-typed "enum" fields instead of JDL enums (the Rust blueprint has no enum
+ * code generator). Allowed values documented per field.
+ */
+
+entity Currency {
+  code String required unique minlength(3) maxlength(3) // ISO 4217, e.g. VND
+  name String required maxlength(100)
+  symbol String maxlength(10)
+  decimalPlaces Integer required min(0) max(4)
+  exchangeRate Double required min(0)
+  active Boolean required
+}
+
+entity Wallet {
+  name String required minlength(1) maxlength(100)
+  walletType String required maxlength(20) // CASH | BANK | CREDIT_CARD | SAVINGS | E_WALLET
+  currencyCode String required minlength(3) maxlength(3)
+  initialBalance Double min(0)
+  currentBalance Double
+  creditLimit Double min(0) // CREDIT_CARD only
+  statementDay Integer min(1) max(31) // CREDIT_CARD statement closing day
+  paymentDueDay Integer min(1) max(31) // CREDIT_CARD due day
+  icon String maxlength(60)
+  color String maxlength(20)
+  excludeFromReport Boolean required
+  archived Boolean required
+}
+
+entity Category {
+  name String required minlength(1) maxlength(100)
+  categoryType String required maxlength(20) // EXPENSE | INCOME | TRANSFER
+  icon String maxlength(60)
+  color String maxlength(20)
+  sortOrder Integer
+  archived Boolean required
+}
+
+entity Event {
+  name String required minlength(1) maxlength(120)
+  startDate LocalDate
+  endDate LocalDate
+  note TextBlob
+}
+
+entity Transaction {
+  note TextBlob
+  amount Double required // signed: negative = expense, positive = income
+  transactionDate Instant required
+  currencyCode String minlength(3) maxlength(3)
+  excludeReport Boolean required // MoneyLover "Exclude Report" (loans, debt)
+  transactionType String required maxlength(20) // EXPENSE | INCOME | TRANSFER
+  transferGroupId String maxlength(36) // links the 2 legs of a transfer
+}
+
+entity Budget {
+  name String required maxlength(100)
+  amount Double required min(0)
+  budgetPeriod String required maxlength(20) // MONTHLY | WEEKLY | YEARLY | CUSTOM
+  startDate LocalDate required
+  endDate LocalDate
+  alertThresholdPercent Integer min(0) max(100)
+  notifyEnabled Boolean required
+}
+
+entity RecurringTransaction {
+  name String required maxlength(120)
+  amount Double required
+  frequency String required maxlength(20) // DAILY | WEEKLY | MONTHLY | YEARLY
+  intervalCount Integer required min(1)
+  nextRunDate LocalDate required
+  active Boolean required
+  note TextBlob
+}
+
+relationship ManyToOne {
+  Wallet{owner(login)} to User with builtInEntity
+  Transaction{category(name)} to Category
+  Transaction{wallet(name)} to Wallet
+  Transaction{event(name)} to Event
+  Transaction{owner(login)} to User with builtInEntity
+  Budget{category(name) required} to Category
+  Budget{wallet(name)} to Wallet
+  Budget{owner(login)} to User with builtInEntity
+  RecurringTransaction{category(name) required} to Category
+  RecurringTransaction{wallet(name) required} to Wallet
+  RecurringTransaction{owner(login)} to User with builtInEntity
+}
+
+pagination Currency, Wallet, Category, Event, Transaction, Budget, RecurringTransaction with pagination
