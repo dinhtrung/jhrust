@@ -1,10 +1,12 @@
+use crate::dto::common::{
+    deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship,
+};
+use bson::oid::ObjectId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use validator::Validate;
-use bson::oid::ObjectId;
-use crate::dto::common::{deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship};
 
-use crate::models::{Wallet, User};
+use crate::models::{User, Wallet};
 
 /// Minimal DTO for User relationship in Wallet responses
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -75,19 +77,20 @@ impl From<Wallet> for WalletDto {
             archived: entity.archived,
             owner: None,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
 
 impl WalletDto {
     /// Create a DTO from entity with related entities
-    pub fn from_with_relations(
-        entity: Wallet,
-        owner: Option<User>,
-    ) -> Self {
+    pub fn from_with_relations(entity: Wallet, owner: Option<User>) -> Self {
         Self {
             id: entity.id.map(|id| id.to_hex()).unwrap_or_default(),
             name: entity.name,
@@ -104,9 +107,13 @@ impl WalletDto {
             archived: entity.archived,
             owner: owner.map(WalletUserRelationDto::from),
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -136,13 +143,16 @@ pub struct CreateWalletDto {
     pub color: Option<String>,
     pub exclude_from_report: bool,
     pub archived: bool,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<ObjectId>,
 }
 
-impl CreateWalletDto {
-}
+impl CreateWalletDto {}
 
 /// DTO for updating a Wallet
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -169,13 +179,16 @@ pub struct UpdateWalletDto {
     pub color: Option<String>,
     pub exclude_from_report: Option<bool>,
     pub archived: Option<bool>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<Option<ObjectId>>,
 }
 
-impl UpdateWalletDto {
-}
+impl UpdateWalletDto {}
 
 #[cfg(test)]
 mod tests {
@@ -243,7 +256,7 @@ mod tests {
             let dto = CreateWalletDto {
                 name: "valid_value".to_string(),
                 wallet_type: "valid_value".to_string(),
-                currency_code: "valid_value".to_string(),
+                currency_code: "VND".to_string(),
                 initial_balance: None,
                 current_balance: None,
                 credit_limit: None,

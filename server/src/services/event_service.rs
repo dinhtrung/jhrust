@@ -32,7 +32,11 @@ impl EventService {
 
         // Build sort document
         let (sort_field, sort_dir) = page_request.primary_sort().unwrap_or(("_id", "asc"));
-        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") { -1 } else { 1 };
+        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") {
+            -1
+        } else {
+            1
+        };
 
         // Map camelCase field names to snake_case for MongoDB. Bug #20b
         // fix (1-a.5.4): the audit-field arms (`createdDate`, `lastModifiedDate`)
@@ -106,7 +110,9 @@ impl EventService {
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
 
-        let id = result.inserted_id.as_object_id()
+        let id = result
+            .inserted_id
+            .as_object_id()
             .ok_or_else(|| AppError::Internal("Failed to get inserted ID".to_string()))?;
 
         Self::find_by_id(db, id).await

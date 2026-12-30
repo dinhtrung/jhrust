@@ -66,8 +66,6 @@ impl Currency {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,4 +1,4 @@
-use axum::{routing::get, extract::State, Json, Router};
+use axum::{extract::State, routing::get, Json, Router};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -34,8 +34,7 @@ pub fn routes() -> Router<AppState> {
 )]
 pub async fn info(State(state): State<AppState>) -> Json<InfoResponse> {
     // Use APP_PROFILE if set (Consul config profile), otherwise fall back to APP_ENV
-    let profile = std::env::var("APP_PROFILE")
-        .unwrap_or_else(|_| state.config.app_env.clone());
+    let profile = std::env::var("APP_PROFILE").unwrap_or_else(|_| state.config.app_env.clone());
 
     // Map common environment names to JHipster profile names
     let normalized = match profile.as_str() {

@@ -49,7 +49,9 @@ mod tests {
 
     #[test]
     fn rejects_exact_sentinel_change_me() {
-        assert!(is_sentinel("change-me-in-production-use-a-secure-random-string"));
+        assert!(is_sentinel(
+            "change-me-in-production-use-a-secure-random-string"
+        ));
     }
 
     #[test]
@@ -68,14 +70,20 @@ mod tests {
 
     #[test]
     fn rejects_exact_sentinel_your_super_secret() {
-        assert!(is_sentinel("your-super-secret-jwt-key-change-in-production"));
+        assert!(is_sentinel(
+            "your-super-secret-jwt-key-change-in-production"
+        ));
     }
 
     #[test]
     fn rejects_legacy_timestamp_pattern() {
         // env.ejs prior to 0.9.8 emitted: <baseName>-jwt-secret-key-change-in-production-<ms>
-        assert!(is_sentinel("myapp-jwt-secret-key-change-in-production-1777834673587"));
-        assert!(is_sentinel("anything-jwt-secret-key-change-in-production-x"));
+        assert!(is_sentinel(
+            "myapp-jwt-secret-key-change-in-production-1777834673587"
+        ));
+        assert!(is_sentinel(
+            "anything-jwt-secret-key-change-in-production-x"
+        ));
     }
 
     #[test]

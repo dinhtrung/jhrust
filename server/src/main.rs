@@ -1,19 +1,24 @@
-use axum::{http::{header, HeaderValue, Method}, middleware, routing::get, Router};
 use axum::Json;
+use axum::{
+    http::{header, HeaderValue, Method},
+    middleware,
+    routing::get,
+    Router,
+};
+use jhrust::config::{MetricsConfig, PrometheusMetricLayer};
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::trace::TraceLayer;
 use tower_http::services::ServeDir;
+use tower_http::trace::TraceLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use utoipa::OpenApi;
 use utoipa_scalar::{Scalar, Servable};
-use jhrust::config::{MetricsConfig, PrometheusMetricLayer};
 
 use jhrust::config::AppConfig;
-use jhrust::openapi::ApiDoc;
 use jhrust::db::create_pool;
 use jhrust::handlers;
 use jhrust::middleware::auth::auth_middleware;
+use jhrust::openapi::ApiDoc;
 use jhrust::AppState;
 
 #[tokio::main]
@@ -56,7 +61,10 @@ async fn main() {
     // Initialize Prometheus metrics
     let metrics_config = MetricsConfig::from_env();
     let metrics_handle = if metrics_config.enabled {
-        tracing::info!("Prometheus metrics enabled at {}", metrics_config.metrics_path);
+        tracing::info!(
+            "Prometheus metrics enabled at {}",
+            metrics_config.metrics_path
+        );
         let (prometheus_layer, handle) = PrometheusMetricLayer::pair();
         Some((prometheus_layer, handle))
     } else {
@@ -85,7 +93,13 @@ async fn main() {
         }
         CorsLayer::new()
             .allow_origin(allowed)
-            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
+            .allow_methods([
+                Method::GET,
+                Method::POST,
+                Method::PUT,
+                Method::DELETE,
+                Method::OPTIONS,
+            ])
             .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
     } else {
         CorsLayer::new()
@@ -116,23 +130,27 @@ async fn main() {
     // Add Prometheus metrics layer and endpoint
     if let Some((prometheus_layer, metrics_handle)) = metrics_handle {
         // Add the metrics endpoint at /management/prometheus
-        app = app.route("/management/prometheus", get(move || async move {
-            metrics_handle.render()
-        }));
+        app = app.route(
+            "/management/prometheus",
+            get(move || async move { metrics_handle.render() }),
+        );
         // Add the layer to collect metrics from all routes
         app = app.layer(prometheus_layer);
     }
 
     // Add static file serving if configured
     if config.serve_static_files {
-        let static_dir = config.static_files_dir.clone()
+        let static_dir = config
+            .static_files_dir
+            .clone()
             .unwrap_or_else(|| "./static".to_string());
 
         tracing::info!("Serving static files from: {}", static_dir);
 
         // Serve static files with SPA fallback for Angular routes
-        let static_service = ServeDir::new(&static_dir)
-            .fallback(handlers::static_files::spa_fallback_handler(static_dir.clone()));
+        let static_service = ServeDir::new(&static_dir).fallback(
+            handlers::static_files::spa_fallback_handler(static_dir.clone()),
+        );
 
         app = app.fallback_service(static_service);
     } else {
@@ -163,9 +181,15 @@ fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/events", handlers::event::routes())
         .nest("/transactions", handlers::transaction::routes())
         .nest("/budgets", handlers::budget::routes())
-        .nest("/recurring-transactions", handlers::recurring_transaction::routes())
+        .nest(
+            "/recurring-transactions",
+            handlers::recurring_transaction::routes(),
+        )
         // jhipster-needle-add-entity-route - JHipster will add entity routes here
-        .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth_middleware,
+        ));
 
     // Public routes (no authentication required)
     let public_routes = Router::new()
@@ -174,9 +198,7 @@ fn api_routes(state: AppState) -> Router<AppState> {
         .merge(handlers::account::public_routes())
         .nest("/authenticate", handlers::account::auth_routes());
 
-    Router::new()
-        .merge(protected_routes)
-        .merge(public_routes)
+    Router::new().merge(protected_routes).merge(public_routes)
 }
 
 /// Serve OpenAPI JSON at /v3/api-docs for JHipster Angular UI compatibility

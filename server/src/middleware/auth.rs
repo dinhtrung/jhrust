@@ -10,12 +10,13 @@ use axum::{
 };
 use jsonwebtoken::{decode, DecodingKey, Validation};
 
-use crate::services::Claims;
 use crate::errors::AppError;
+use crate::services::Claims;
 use crate::AppState;
 
 /// Type alias for role middleware future to reduce type complexity
-type RoleMiddlewareFuture = Pin<Box<dyn Future<Output = Result<Response, (StatusCode, String)>> + Send>>;
+type RoleMiddlewareFuture =
+    Pin<Box<dyn Future<Output = Result<Response, (StatusCode, String)>> + Send>>;
 
 /// Authenticated user information extracted from JWT
 #[derive(Clone, Debug)]
@@ -42,7 +43,6 @@ impl AuthUser {
         self.login == "anonymous"
     }
 }
-
 
 /// Authentication middleware layer
 pub struct AuthLayer;
@@ -102,7 +102,10 @@ pub async fn require_auth(
         .ok_or((StatusCode::UNAUTHORIZED, "Not authenticated".to_string()))?;
 
     if auth_user.is_anonymous() {
-        return Err((StatusCode::UNAUTHORIZED, "Authentication required".to_string()));
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            "Authentication required".to_string(),
+        ));
     }
 
     Ok(next.run(request).await)
@@ -187,10 +190,15 @@ mod tests {
 
     mod validate_token_tests {
         use super::*;
-        use jsonwebtoken::{encode, EncodingKey, Header};
         use chrono::{Duration, Utc};
+        use jsonwebtoken::{encode, EncodingKey, Header};
 
-        fn create_test_token(secret: &str, login: &str, authorities: Vec<String>, expired: bool) -> String {
+        fn create_test_token(
+            secret: &str,
+            login: &str,
+            authorities: Vec<String>,
+            expired: bool,
+        ) -> String {
             let now = Utc::now();
             let exp = if expired {
                 now - Duration::hours(1)
@@ -226,7 +234,12 @@ mod tests {
 
         #[test]
         fn test_validate_token_invalid_secret() {
-            let token = create_test_token("correct_secret", "testuser", vec!["ROLE_USER".to_string()], false);
+            let token = create_test_token(
+                "correct_secret",
+                "testuser",
+                vec!["ROLE_USER".to_string()],
+                false,
+            );
             let result = validate_token("wrong_secret", &token);
             assert!(result.is_err());
         }

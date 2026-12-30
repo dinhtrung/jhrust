@@ -5,7 +5,7 @@ use mongodb::{Collection, Database};
 use crate::db::MongoPool;
 use crate::dto::{CreateBudgetDto, PageRequest, UpdateBudgetDto};
 use crate::errors::AppError;
-use crate::models::{Budget, Category, Wallet, User};
+use crate::models::{Budget, Category, User, Wallet};
 
 pub struct BudgetService;
 
@@ -32,7 +32,11 @@ impl BudgetService {
 
         // Build sort document
         let (sort_field, sort_dir) = page_request.primary_sort().unwrap_or(("_id", "asc"));
-        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") { -1 } else { 1 };
+        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") {
+            -1
+        } else {
+            1
+        };
 
         // Map camelCase field names to snake_case for MongoDB. Bug #20b
         // fix (1-a.5.4): the audit-field arms (`createdDate`, `lastModifiedDate`)
@@ -115,7 +119,9 @@ impl BudgetService {
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
 
-        let id = result.inserted_id.as_object_id()
+        let id = result
+            .inserted_id
+            .as_object_id()
             .ok_or_else(|| AppError::Internal("Failed to get inserted ID".to_string()))?;
 
         Self::find_by_id(db, id).await
@@ -224,10 +230,7 @@ impl BudgetService {
     }
 
     /// Find related owner by ID
-    pub async fn find_owner_by_id(
-        db: &MongoPool,
-        id: ObjectId,
-    ) -> Result<Option<User>, AppError> {
+    pub async fn find_owner_by_id(db: &MongoPool, id: ObjectId) -> Result<Option<User>, AppError> {
         let collection = db.collection::<User>("jhi_user");
 
         collection

@@ -4,11 +4,6 @@ mod auth_service;
 
 pub use auth_service::{AuthService, Claims};
 
-
-
-
-
-
 pub mod currency_service;
 pub use currency_service::*;
 pub mod wallet_service;

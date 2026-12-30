@@ -23,8 +23,7 @@ pub fn routes() -> Router<AppState> {
 
 /// Public account routes (no authentication required)
 pub fn public_routes() -> Router<AppState> {
-    Router::new()
-        .route("/register", post(register))
+    Router::new().route("/register", post(register))
 }
 
 /// Password length constraints (matching Spring Boot JHipster)
@@ -33,7 +32,9 @@ const PASSWORD_MAX_LENGTH: usize = 100;
 
 /// Check if password length is invalid
 fn is_password_length_invalid(password: &str) -> bool {
-    password.is_empty() || password.len() < PASSWORD_MIN_LENGTH || password.len() > PASSWORD_MAX_LENGTH
+    password.is_empty()
+        || password.len() < PASSWORD_MIN_LENGTH
+        || password.len() > PASSWORD_MAX_LENGTH
 }
 
 /// Registration request (matches Spring Boot ManagedUserVM)
@@ -133,7 +134,8 @@ pub async fn authenticate(
         &login.username,
         &login.password,
         login.remember_me,
-    ).await?;
+    )
+    .await?;
 
     // Return token in both header and body for compatibility
     let response = (
@@ -164,7 +166,8 @@ pub async fn get_account(
         return Err(AppError::Unauthorized("Not authenticated".to_string()));
     }
 
-    let user = UserService::find_by_login(&state.db, &auth_user.login).await?
+    let user = UserService::find_by_login(&state.db, &auth_user.login)
+        .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", auth_user.login)))?;
 
     // Include authorities from JWT in the response
@@ -203,7 +206,9 @@ pub async fn save_account(
     }
 
     // Check if email is already in use by another user
-    if let Ok(Some(existing)) = UserService::find_by_email(&state.db, &request.email.to_lowercase()).await {
+    if let Ok(Some(existing)) =
+        UserService::find_by_email(&state.db, &request.email.to_lowercase()).await
+    {
         if existing.login != auth_user.login {
             return Err(AppError::BadRequest("Email already in use".to_string()));
         }
@@ -218,7 +223,8 @@ pub async fn save_account(
         request.email.to_lowercase(),
         request.lang_key,
         request.image_url,
-    ).await?;
+    )
+    .await?;
 
     Ok(StatusCode::OK)
 }
@@ -246,7 +252,8 @@ pub async fn change_password(
         &auth_user.login,
         &request.current_password,
         &request.new_password,
-    ).await?;
+    )
+    .await?;
 
     Ok(StatusCode::OK)
 }
@@ -273,16 +280,20 @@ pub async fn register(
 ) -> Result<StatusCode, AppError> {
     // Validate password length (matching Spring Boot)
     if is_password_length_invalid(&request.password) {
-        return Err(AppError::BadRequest("Password must be between 4 and 100 characters".to_string()));
+        return Err(AppError::BadRequest(
+            "Password must be between 4 and 100 characters".to_string(),
+        ));
     }
 
     // Check login - error if already exists
-    if let Ok(Some(_)) = UserService::find_by_login(&state.db, &request.login.to_lowercase()).await {
+    if let Ok(Some(_)) = UserService::find_by_login(&state.db, &request.login.to_lowercase()).await
+    {
         return Err(AppError::BadRequest("Login already in use".to_string()));
     }
 
     // Check email - error if already exists
-    if let Ok(Some(_)) = UserService::find_by_email(&state.db, &request.email.to_lowercase()).await {
+    if let Ok(Some(_)) = UserService::find_by_email(&state.db, &request.email.to_lowercase()).await
+    {
         return Err(AppError::BadRequest("Email already in use".to_string()));
     }
 
@@ -293,11 +304,11 @@ pub async fn register(
         request.email.to_lowercase(),
         &request.password,
         request.lang_key.clone(),
-    ).await?;
+    )
+    .await?;
 
     Ok(StatusCode::CREATED)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -404,4 +415,3 @@ mod tests {
         assert!(is_password_length_invalid(&too_long));
     }
 }
-

@@ -1,4 +1,4 @@
-use mongodb::{Client, Database, options::ClientOptions};
+use mongodb::{options::ClientOptions, Client, Database};
 use std::sync::Arc;
 use tokio::sync::OnceCell;
 
@@ -11,7 +11,10 @@ static MONGO_CLIENT: OnceCell<Client> = OnceCell::const_new();
 /// Create a MongoDB connection pool
 ///
 /// Supports both standard `mongodb://` and Atlas `mongodb+srv://` connection strings.
-pub async fn create_pool(database_url: &str, database_name: &str) -> Result<MongoPool, mongodb::error::Error> {
+pub async fn create_pool(
+    database_url: &str,
+    database_name: &str,
+) -> Result<MongoPool, mongodb::error::Error> {
     let client = MONGO_CLIENT
         .get_or_try_init(|| async {
             let mut client_options = ClientOptions::parse(database_url).await?;

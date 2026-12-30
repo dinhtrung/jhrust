@@ -1,10 +1,12 @@
+use crate::dto::common::{
+    deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship,
+};
+use bson::oid::ObjectId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use validator::Validate;
-use bson::oid::ObjectId;
-use crate::dto::common::{deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship};
 
-use crate::models::{Budget, Category, Wallet, User};
+use crate::models::{Budget, Category, User, Wallet};
 
 /// Minimal DTO for Category relationship in Budget responses
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -100,9 +102,13 @@ impl From<Budget> for BudgetDto {
             wallet: None,
             owner: None,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -128,9 +134,13 @@ impl BudgetDto {
             wallet: wallet.map(BudgetWalletRelationDto::from),
             owner: owner.map(BudgetUserRelationDto::from),
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -150,19 +160,30 @@ pub struct CreateBudgetDto {
     #[validate(range(min = 0, max = 100))]
     pub alert_threshold_percent: Option<i32>,
     pub notify_enabled: bool,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<ObjectId>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<ObjectId>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<ObjectId>,
 }
 
-impl CreateBudgetDto {
-}
+impl CreateBudgetDto {}
 
 /// DTO for updating a Budget
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -179,19 +200,30 @@ pub struct UpdateBudgetDto {
     #[validate(range(min = 0, max = 100))]
     pub alert_threshold_percent: Option<i32>,
     pub notify_enabled: Option<bool>,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<Option<ObjectId>>,
 }
 
-impl UpdateBudgetDto {
-}
+impl UpdateBudgetDto {}
 
 #[cfg(test)]
 mod tests {
@@ -201,6 +233,8 @@ mod tests {
     use validator::Validate;
 
     mod budget_dto_tests {
+        use chrono::NaiveDate;
+
         use super::*;
 
         fn create_test_entity() -> Budget {
@@ -209,8 +243,8 @@ mod tests {
                 name: "test_value".to_string(),
                 amount: 42.5,
                 budget_period: "test_value".to_string(),
-                start_date: "test_value".to_string(),
-                end_date: Some("test_value".to_string()),
+                start_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
+                end_date: NaiveDate::from_ymd_opt(2026, 12, 30),
                 alert_threshold_percent: Some(42),
                 notify_enabled: true,
                 category_id: Some(ObjectId::new()),
@@ -242,13 +276,15 @@ mod tests {
 
         #[test]
         fn test_budget_dto_deserialization() {
-            let json = r#"{"id":"507f1f77bcf86cd799439011","name":"test","amount":1.0,"budgetPeriod":"test","startDate":"test","notifyEnabled":true}"#;
+            let json = r#"{"id":"507f1f77bcf86cd799439011","name":"test","amount":1.0,"budgetPeriod":"test","startDate":"1990-06-15","notifyEnabled":true}"#;
             let dto: BudgetDto = serde_json::from_str(json).unwrap();
             assert_eq!(dto.id, "507f1f77bcf86cd799439011");
         }
     }
 
     mod create_budget_dto_tests {
+        use chrono::NaiveDate;
+
         use super::*;
 
         #[test]
@@ -257,7 +293,7 @@ mod tests {
                 name: "valid_value".to_string(),
                 amount: 1.0,
                 budget_period: "valid_value".to_string(),
-                start_date: "valid_value".to_string(),
+                start_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 end_date: None,
                 alert_threshold_percent: None,
                 notify_enabled: true,
@@ -270,7 +306,7 @@ mod tests {
 
         #[test]
         fn test_create_budget_dto_deserialization() {
-            let json = r#"{"name":"test_value","amount":1.0,"budgetPeriod":"test_value","startDate":"test_value","notifyEnabled":true}"#;
+            let json = r#"{"name":"test_value","amount":1.0,"budgetPeriod":"test_value","startDate":"1990-06-15","notifyEnabled":true}"#;
             let result: Result<CreateBudgetDto, _> = serde_json::from_str(json);
             assert!(result.is_ok());
         }
@@ -281,7 +317,7 @@ mod tests {
                 name: "".to_string(),
                 amount: 1.0,
                 budget_period: "valid".to_string(),
-                start_date: "valid".to_string(),
+                start_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 end_date: None,
                 alert_threshold_percent: None,
                 notify_enabled: true,

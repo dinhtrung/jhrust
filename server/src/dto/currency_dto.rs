@@ -37,9 +37,13 @@ impl From<Currency> for CurrencyDto {
             exchange_rate: entity.exchange_rate,
             active: entity.active,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -61,8 +65,7 @@ pub struct CreateCurrencyDto {
     pub active: bool,
 }
 
-impl CreateCurrencyDto {
-}
+impl CreateCurrencyDto {}
 
 /// DTO for updating a Currency
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -81,8 +84,7 @@ pub struct UpdateCurrencyDto {
     pub active: Option<bool>,
 }
 
-impl UpdateCurrencyDto {
-}
+impl UpdateCurrencyDto {}
 
 #[cfg(test)]
 mod tests {
@@ -97,9 +99,9 @@ mod tests {
         fn create_test_entity() -> Currency {
             Currency {
                 id: Some(ObjectId::new()),
-                code: "test_value".to_string(),
-                name: "test_value".to_string(),
-                symbol: Some("test_value".to_string()),
+                code: "VND".to_string(),
+                name: "Vietnam Dong".to_string(),
+                symbol: Some("d".to_string()),
                 decimal_places: 42,
                 exchange_rate: 42.5,
                 active: true,
@@ -141,8 +143,8 @@ mod tests {
         #[test]
         fn test_create_currency_dto_valid() {
             let dto = CreateCurrencyDto {
-                code: "valid_value".to_string(),
-                name: "valid_value".to_string(),
+                code: "USD".to_string(),
+                name: "US Dollar".to_string(),
                 symbol: None,
                 decimal_places: 1,
                 exchange_rate: 1.0,

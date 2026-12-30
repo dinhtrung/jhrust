@@ -1,11 +1,13 @@
+use crate::dto::common::{deserialize_bson_datetime, deserialize_option_bson_datetime};
+use crate::dto::common::{
+    deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship,
+};
+use bson::oid::ObjectId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use validator::Validate;
-use bson::oid::ObjectId;
-use crate::dto::common::{deserialize_bson_datetime, deserialize_option_bson_datetime};
-use crate::dto::common::{deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship};
 
-use crate::models::{Transaction, Category, Wallet, Event, User};
+use crate::models::{Category, Event, Transaction, User, Wallet};
 
 /// Minimal DTO for Category relationship in Transaction responses
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -112,7 +114,10 @@ impl From<Transaction> for TransactionDto {
             id: entity.id.map(|id| id.to_hex()).unwrap_or_default(),
             note: entity.note,
             amount: entity.amount,
-            transaction_date: entity.transaction_date.try_to_rfc3339_string().unwrap_or_default(),
+            transaction_date: entity
+                .transaction_date
+                .try_to_rfc3339_string()
+                .unwrap_or_default(),
             currency_code: entity.currency_code,
             exclude_report: entity.exclude_report,
             transaction_type: entity.transaction_type,
@@ -122,9 +127,13 @@ impl From<Transaction> for TransactionDto {
             event: None,
             owner: None,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -142,7 +151,10 @@ impl TransactionDto {
             id: entity.id.map(|id| id.to_hex()).unwrap_or_default(),
             note: entity.note,
             amount: entity.amount,
-            transaction_date: entity.transaction_date.try_to_rfc3339_string().unwrap_or_default(),
+            transaction_date: entity
+                .transaction_date
+                .try_to_rfc3339_string()
+                .unwrap_or_default(),
             currency_code: entity.currency_code,
             exclude_report: entity.exclude_report,
             transaction_type: entity.transaction_type,
@@ -152,9 +164,13 @@ impl TransactionDto {
             event: event.map(TransactionEventRelationDto::from),
             owner: owner.map(TransactionUserRelationDto::from),
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -174,22 +190,37 @@ pub struct CreateTransactionDto {
     pub transaction_type: String,
     #[validate(length(max = 36))]
     pub transfer_group_id: Option<String>,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<ObjectId>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<ObjectId>,
-    #[serde(default, rename = "event", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "event",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub event_id: Option<ObjectId>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<ObjectId>,
 }
 
-impl CreateTransactionDto {
-}
+impl CreateTransactionDto {}
 
 /// DTO for updating a Transaction
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -206,22 +237,37 @@ pub struct UpdateTransactionDto {
     pub transaction_type: Option<String>,
     #[validate(length(max = 36))]
     pub transfer_group_id: Option<String>,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "event", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "event",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub event_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<Option<ObjectId>>,
 }
 
-impl UpdateTransactionDto {
-}
+impl UpdateTransactionDto {}
 
 #[cfg(test)]
 mod tests {

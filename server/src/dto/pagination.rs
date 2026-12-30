@@ -26,7 +26,9 @@ where
         // e.g., "sort=a&sort=b" becomes "sort[0]=a&sort[1]=b"
         let processed_query = preprocess_duplicate_keys(query);
         let config = serde_qs::Config::new(5, false);
-        let value = config.deserialize_str(&processed_query).map_err(|e| QsQueryRejection(e.to_string()))?;
+        let value = config
+            .deserialize_str(&processed_query)
+            .map_err(|e| QsQueryRejection(e.to_string()))?;
         Ok(QsQuery(value))
     }
 }
@@ -49,7 +51,8 @@ fn preprocess_duplicate_keys(query: &str) -> String {
             let count = key_counts.entry(key).or_insert(0);
             if *count == 0 {
                 // First occurrence - check if there are more of this key
-                let occurrences = query.split('&')
+                let occurrences = query
+                    .split('&')
                     .filter(|p| p.starts_with(&format!("{}=", key)))
                     .count();
                 if occurrences > 1 {
@@ -456,11 +459,13 @@ mod tests {
     }
 
     mod qs_query_extractor_tests {
-        use super::super::{QsQuery, PageRequest};
+        use super::super::{PageRequest, QsQuery};
         use axum::extract::FromRequestParts;
         use axum::http::Request;
 
-        async fn extract(uri: &str) -> Result<QsQuery<PageRequest>, super::super::QsQueryRejection> {
+        async fn extract(
+            uri: &str,
+        ) -> Result<QsQuery<PageRequest>, super::super::QsQueryRejection> {
             let req = Request::builder().uri(uri).body(()).unwrap();
             let (mut parts, _) = req.into_parts();
             QsQuery::<PageRequest>::from_request_parts(&mut parts, &()).await
@@ -476,7 +481,10 @@ mod tests {
         async fn test_extracts_duplicate_sort_params_as_vec() {
             // Verifies the duplicate-key preprocessing flows through to PageRequest.sort.
             let result = extract("/?sort=name,asc&sort=id,desc").await.unwrap();
-            assert_eq!(result.0.sort, vec!["name,asc".to_string(), "id,desc".to_string()]);
+            assert_eq!(
+                result.0.sort,
+                vec!["name,asc".to_string(), "id,desc".to_string()]
+            );
         }
 
         #[tokio::test]
@@ -541,8 +549,12 @@ mod tests {
         #[test]
         fn test_sort_as_array() {
             // visit_seq path.
-            let req: PageRequest = serde_json::from_str(r#"{"sort": ["name,asc", "id,desc"]}"#).unwrap();
-            assert_eq!(req.sort, vec!["name,asc".to_string(), "id,desc".to_string()]);
+            let req: PageRequest =
+                serde_json::from_str(r#"{"sort": ["name,asc", "id,desc"]}"#).unwrap();
+            assert_eq!(
+                req.sort,
+                vec!["name,asc".to_string(), "id,desc".to_string()]
+            );
         }
 
         #[test]

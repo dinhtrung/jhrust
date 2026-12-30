@@ -35,9 +35,13 @@ impl From<Event> for EventDto {
             end_date: entity.end_date,
             note: entity.note,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -53,8 +57,7 @@ pub struct CreateEventDto {
     pub note: Option<String>,
 }
 
-impl CreateEventDto {
-}
+impl CreateEventDto {}
 
 /// DTO for updating a Event
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -67,8 +70,7 @@ pub struct UpdateEventDto {
     pub note: Option<String>,
 }
 
-impl UpdateEventDto {
-}
+impl UpdateEventDto {}
 
 #[cfg(test)]
 mod tests {
@@ -78,14 +80,16 @@ mod tests {
     use validator::Validate;
 
     mod event_dto_tests {
+        use chrono::NaiveDate;
+
         use super::*;
 
         fn create_test_entity() -> Event {
             Event {
                 id: Some(ObjectId::new()),
                 name: "test_value".to_string(),
-                start_date: Some("test_value".to_string()),
-                end_date: Some("test_value".to_string()),
+                start_date: NaiveDate::from_ymd_opt(2026, 12, 30),
+                end_date: NaiveDate::from_ymd_opt(2026, 12, 30),
                 note: Some("test_value".to_string()),
                 created_by: Some("system".to_string()),
                 created_date: Some(BsonDateTime::now()),

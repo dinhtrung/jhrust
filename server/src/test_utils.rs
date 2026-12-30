@@ -2,15 +2,20 @@
 //!
 //! Provides helpers for setting up test MongoDB database and test fixtures.
 
-use std::sync::Arc;
 use bson::{doc, DateTime as BsonDateTime};
-use mongodb::{Client, Database, options::ClientOptions};
+use mongodb::{options::ClientOptions, Client, Database};
+use std::sync::Arc;
 
 use crate::config::AppConfig;
 use crate::db::MongoPool;
 use crate::models::User;
 use crate::services::UserService;
 use crate::AppState;
+// separate each test on its own db
+use std::sync::atomic::{AtomicU64};
+use std::sync::atomic::Ordering;
+
+static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Creates a test MongoDB pool connected to a test database
 ///
@@ -22,17 +27,17 @@ pub async fn create_test_mongo_pool() -> MongoPool {
         .or_else(|_| std::env::var("MONGODB_URI"))
         .unwrap_or_else(|_| "mongodb://localhost:27017".to_string());
 
-    let database_name = std::env::var("TEST_MONGODB_DATABASE")
+    let base_name = std::env::var("TEST_MONGODB_DATABASE")
         .or_else(|_| std::env::var("MONGODB_DATABASE").map(|s| format!("{}_test", s)))
         .unwrap_or_else(|_| "jhrust_test".to_string());
+    let database_name = format!("{}_{}_{}", base_name, std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed));
 
     let mut client_options = ClientOptions::parse(&mongodb_uri)
         .await
         .expect("Failed to parse MongoDB URI");
     client_options.app_name = Some("jhrust_test".to_string());
 
-    let client = Client::with_options(client_options)
-        .expect("Failed to create MongoDB client");
+    let client = Client::with_options(client_options).expect("Failed to create MongoDB client");
 
     let database = client.database(&database_name);
 
@@ -48,17 +53,22 @@ async fn clean_test_data_mongo(db: &Database) {
     let collections: Vec<String> = db.list_collection_names().await.unwrap_or_default();
     for collection_name in collections {
         if collection_name != "authorities" {
-            let _ = db.collection::<bson::Document>(&collection_name).drop().await;
+            let _ = db
+                .collection::<bson::Document>(&collection_name)
+                .drop()
+                .await;
         }
     }
 
     // Recreate authorities
     let authorities = db.collection::<bson::Document>("authorities");
     let _ = authorities.delete_many(doc! {}).await;
-    let _ = authorities.insert_many(vec![
-        doc! { "_id": "ROLE_ADMIN" },
-        doc! { "_id": "ROLE_USER" },
-    ]).await;
+    let _ = authorities
+        .insert_many(vec![
+            doc! { "_id": "ROLE_ADMIN" },
+            doc! { "_id": "ROLE_USER" },
+        ])
+        .await;
 }
 
 /// Creates a test configuration for MongoDB
@@ -119,7 +129,10 @@ pub async fn create_test_admin_mongo(db: &MongoPool) -> String {
     };
 
     let collection = db.collection::<User>("users");
-    collection.insert_one(&user).await.expect("Failed to create admin user");
+    collection
+        .insert_one(&user)
+        .await
+        .expect("Failed to create admin user");
 
     "admin".to_string()
 }
@@ -153,7 +166,10 @@ pub async fn create_test_user_mongo(db: &MongoPool) -> String {
     };
 
     let collection = db.collection::<User>("users");
-    collection.insert_one(&user).await.expect("Failed to create test user");
+    collection
+        .insert_one(&user)
+        .await
+        .expect("Failed to create test user");
 
     "user".to_string()
 }
@@ -190,7 +206,10 @@ mod tests {
         assert_eq!(login, "admin");
 
         // Verify user exists
-        let user = UserService::find_by_login(&db, "admin").await.unwrap().unwrap();
+        let user = UserService::find_by_login(&db, "admin")
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(user.email, "admin@localhost");
         assert!(user.activated);
     }
@@ -202,7 +221,10 @@ mod tests {
         assert_eq!(login, "user");
 
         // Verify user exists
-        let user = UserService::find_by_login(&db, "user").await.unwrap().unwrap();
+        let user = UserService::find_by_login(&db, "user")
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(user.email, "user@localhost");
     }
 

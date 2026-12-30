@@ -7,7 +7,10 @@ use axum::{
 };
 use bson::oid::ObjectId;
 
-use crate::dto::{RecurringTransactionDto, CreateRecurringTransactionDto, UpdateRecurringTransactionDto, PageRequest, QsQuery};
+use crate::dto::{
+    CreateRecurringTransactionDto, PageRequest, QsQuery, RecurringTransactionDto,
+    UpdateRecurringTransactionDto,
+};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::models::RoleType;
@@ -70,11 +73,16 @@ pub async fn get_all(
         } else {
             None
         };
-        dtos.push(RecurringTransactionDto::from_with_relations(item, category, wallet, owner));
+        dtos.push(RecurringTransactionDto::from_with_relations(
+            item, category, wallet, owner,
+        ));
     }
 
     let mut headers = HeaderMap::new();
-    headers.insert("X-Total-Count", HeaderValue::from_str(&total.to_string()).unwrap());
+    headers.insert(
+        "X-Total-Count",
+        HeaderValue::from_str(&total.to_string()).unwrap(),
+    );
 
     Ok((headers, Json(dtos)))
 }
@@ -125,7 +133,9 @@ pub async fn get_one(
         None
     };
 
-    Ok(Json(RecurringTransactionDto::from_with_relations(item, category, wallet, owner)))
+    Ok(Json(RecurringTransactionDto::from_with_relations(
+        item, category, wallet, owner,
+    )))
 }
 
 /// Create a new recurringTransaction
@@ -153,7 +163,6 @@ pub async fn create(
 
     let item = RecurringTransactionService::create(&state.db, dto, &auth_user.login).await?;
 
-
     // Fetch related entities for response
     let category = if let Some(ref id) = item.category_id {
         RecurringTransactionService::find_category_by_id(&state.db, *id).await?
@@ -171,7 +180,12 @@ pub async fn create(
         None
     };
 
-    Ok((StatusCode::CREATED, Json(RecurringTransactionDto::from_with_relations(item, category, wallet, owner))))
+    Ok((
+        StatusCode::CREATED,
+        Json(RecurringTransactionDto::from_with_relations(
+            item, category, wallet, owner,
+        )),
+    ))
 }
 
 /// Update an existing recurringTransaction
@@ -204,8 +218,8 @@ pub async fn update(
 
     let object_id = ObjectId::parse_str(&id)
         .map_err(|_| AppError::BadRequest("Invalid ID format".to_string()))?;
-    let item = RecurringTransactionService::update(&state.db, object_id, dto, &auth_user.login).await?;
-
+    let item =
+        RecurringTransactionService::update(&state.db, object_id, dto, &auth_user.login).await?;
 
     // Fetch related entities for response
     let category = if let Some(ref id) = item.category_id {
@@ -224,7 +238,9 @@ pub async fn update(
         None
     };
 
-    Ok(Json(RecurringTransactionDto::from_with_relations(item, category, wallet, owner)))
+    Ok(Json(RecurringTransactionDto::from_with_relations(
+        item, category, wallet, owner,
+    )))
 }
 
 /// Delete a recurringTransaction
@@ -262,23 +278,25 @@ pub async fn remove(
 #[cfg(test)]
 mod integration_tests {
     use super::*;
-    use axum::middleware;
-    use axum::http::StatusCode;
-    use axum_test::TestServer;
-    use crate::test_utils::{create_test_mongo_pool, create_test_config, create_test_user_mongo, generate_test_token};
     use crate::middleware::auth::auth_middleware;
+    use crate::test_utils::{
+        create_test_config, create_test_mongo_pool, create_test_user_mongo, generate_test_token,
+    };
+    use axum::http::StatusCode;
+    use axum::middleware;
+    use axum_test::TestServer;
 
     async fn create_test_app() -> (TestServer, crate::AppState) {
         let db = create_test_mongo_pool().await;
         let config = create_test_config();
-        let state = crate::AppState {
-            db,
-            config,
-        };
+        let state = crate::AppState { db, config };
 
         let app = Router::new()
             .nest("/api/recurring-transactions", routes())
-            .layer(middleware::from_fn_with_state(state.clone(), auth_middleware))
+            .layer(middleware::from_fn_with_state(
+                state.clone(),
+                auth_middleware,
+            ))
             .with_state(state.clone());
 
         let server = TestServer::new(app).unwrap();
@@ -286,15 +304,11 @@ mod integration_tests {
     }
 
     fn get_auth_token(state: &crate::AppState) -> String {
-        generate_test_token(
-            &state.config,
-            "user",
-            &["ROLE_USER".to_string()],
-        )
+        generate_test_token(&state.config, "user", &["ROLE_USER".to_string()])
     }
 
     #[tokio::test]
-    async fn test_get_all_recurringTransactions() {
+    async fn test_get_all_recurring_transactions() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -302,25 +316,26 @@ mod integration_tests {
 
         let response = server
             .get("/api/recurring-transactions")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::OK);
     }
 
     #[tokio::test]
-    async fn test_get_all_recurringTransactions_unauthorized() {
+    async fn test_get_all_recurring_transactions_unauthorized() {
         let (server, _state) = create_test_app().await;
 
-        let response = server
-            .get("/api/recurring-transactions")
-            .await;
+        let response = server.get("/api/recurring-transactions").await;
 
         assert_eq!(response.status_code(), StatusCode::FORBIDDEN);
     }
 
     #[tokio::test]
-    async fn test_create_recurringTransaction() {
+    async fn test_create_recurring_transaction() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -331,13 +346,16 @@ mod integration_tests {
             "amount": 1.0,
             "frequency": "test_value",
             "intervalCount": 1,
-            "nextRunDate": "test_value",
+            "nextRunDate": "2026-12-30",
             "active": true,
         });
 
         let response = server
             .post("/api/recurring-transactions")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -345,7 +363,7 @@ mod integration_tests {
     }
 
     #[tokio::test]
-    async fn test_get_recurringTransaction_not_found() {
+    async fn test_get_recurring_transaction_not_found() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -353,14 +371,17 @@ mod integration_tests {
 
         let response = server
             .get("/api/recurring-transactions/507f1f77bcf86cd799439011")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
-    async fn test_create_and_get_recurringTransaction() {
+    async fn test_create_and_get_recurring_transaction() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -372,13 +393,16 @@ mod integration_tests {
             "amount": 42.5,
             "frequency": "test_create_get",
             "intervalCount": 42,
-            "nextRunDate": "test_create_get",
+            "nextRunDate": "2026-12-30",
             "active": true
         });
 
         let create_response = server
             .post("/api/recurring-transactions")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -389,14 +413,17 @@ mod integration_tests {
         // Get the created entity
         let get_response = server
             .get(&format!("/api/recurring-transactions/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(get_response.status_code(), StatusCode::OK);
     }
 
     #[tokio::test]
-    async fn test_update_recurringTransaction() {
+    async fn test_update_recurring_transaction() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -408,13 +435,16 @@ mod integration_tests {
             "amount": 1.0,
             "frequency": "original_value",
             "intervalCount": 1,
-            "nextRunDate": "original_value",
+            "nextRunDate": "2026-12-30",
             "active": false
         });
 
         let create_response = server
             .post("/api/recurring-transactions")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -429,7 +459,10 @@ mod integration_tests {
 
         let update_response = server
             .put(&format!("/api/recurring-transactions/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&update_data)
             .await;
 
@@ -437,7 +470,7 @@ mod integration_tests {
     }
 
     #[tokio::test]
-    async fn test_delete_recurringTransaction() {
+    async fn test_delete_recurring_transaction() {
         let (server, state) = create_test_app().await;
         create_test_user_mongo(&state.db).await;
 
@@ -449,13 +482,16 @@ mod integration_tests {
             "amount": 1.0,
             "frequency": "to_be_deleted",
             "intervalCount": 1,
-            "nextRunDate": "to_be_deleted",
+            "nextRunDate": "2026-12-30",
             "active": true
         });
 
         let create_response = server
             .post("/api/recurring-transactions")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -466,7 +502,10 @@ mod integration_tests {
         // Delete the entity
         let delete_response = server
             .delete(&format!("/api/recurring-transactions/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(delete_response.status_code(), StatusCode::NO_CONTENT);
@@ -474,7 +513,10 @@ mod integration_tests {
         // Verify it's deleted
         let get_response = server
             .get(&format!("/api/recurring-transactions/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(get_response.status_code(), StatusCode::NOT_FOUND);
@@ -491,7 +533,10 @@ mod integration_tests {
             .get("/api/recurring-transactions")
             .add_query_param("page", "0")
             .add_query_param("size", "10")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::OK);

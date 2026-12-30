@@ -38,9 +38,13 @@ impl From<User> for UserDto {
             image_url: user.image_url,
             authorities: Some(user.authorities),
             created_by: user.created_by,
-            created_date: user.created_date.map(|d| d.try_to_rfc3339_string().unwrap_or_default()),
+            created_date: user
+                .created_date
+                .map(|d| d.try_to_rfc3339_string().unwrap_or_default()),
             last_modified_by: user.last_modified_by,
-            last_modified_date: user.last_modified_date.map(|d| d.try_to_rfc3339_string().unwrap_or_default()),
+            last_modified_date: user
+                .last_modified_date
+                .map(|d| d.try_to_rfc3339_string().unwrap_or_default()),
         }
     }
 }
@@ -147,7 +151,10 @@ mod tests {
             assert_eq!(dto.email, "test@example.com");
             assert!(dto.activated);
             assert_eq!(dto.lang_key, Some("en".to_string()));
-            assert_eq!(dto.image_url, Some("https://example.com/avatar.png".to_string()));
+            assert_eq!(
+                dto.image_url,
+                Some("https://example.com/avatar.png".to_string())
+            );
             assert!(dto.authorities.is_some());
             assert_eq!(dto.created_by, Some("system".to_string()));
             assert!(dto.created_date.is_some());
@@ -304,7 +311,8 @@ mod tests {
 
         #[test]
         fn test_create_user_dto_deserialization() {
-            let json = r#"{"login":"testuser","password":"password123","email":"test@example.com"}"#;
+            let json =
+                r#"{"login":"testuser","password":"password123","email":"test@example.com"}"#;
             let dto: CreateUserDto = serde_json::from_str(json).unwrap();
             assert_eq!(dto.login, "testuser");
             assert_eq!(dto.password, Some("password123".to_string()));

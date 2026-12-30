@@ -6,8 +6,8 @@
 //! - Scalar UI: /scalar (alternative API documentation viewer)
 //! - OpenAPI JSON: /v3/api-docs (Spring Boot compatible endpoint)
 
-use utoipa::OpenApi;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::OpenApi;
 
 use crate::dto::*;
 use crate::errors::ErrorResponse;
@@ -222,7 +222,10 @@ mod tests {
         // We verify the side effect (bearer_auth scheme present) rather than
         // calling modify() directly, which would couple the test to internals.
         let doc = ApiDoc::openapi();
-        let components = doc.components.as_ref().expect("components should be present");
+        let components = doc
+            .components
+            .as_ref()
+            .expect("components should be present");
         assert!(
             components.security_schemes.contains_key("bearer_auth"),
             "bearer_auth scheme missing; found: {:?}",

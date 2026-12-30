@@ -1,8 +1,8 @@
-mod user_mongodb;
 mod authority_mongodb;
+mod user_mongodb;
 
-pub use user_mongodb::*;
 pub use authority_mongodb::*;
+pub use user_mongodb::*;
 
 pub mod currency;
 pub use currency::*;

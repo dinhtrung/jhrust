@@ -1,10 +1,9 @@
 //! Common DTO types shared across entity DTOs
 
-use serde::{Deserialize, Deserializer};
-use utoipa::ToSchema;
 use bson::oid::ObjectId;
 use bson::DateTime as BsonDateTime;
-
+use serde::{Deserialize, Deserializer};
+use utoipa::ToSchema;
 
 /// Helper struct to deserialize relationship references that can be either:
 /// - A plain string ObjectId: "507f1f77bcf86cd799439011"
@@ -43,7 +42,9 @@ impl<'de> Deserialize<'de> for ObjectIdRelationship {
 /// Custom deserializer for optional ObjectId relationship fields in Create DTOs
 /// Handles: null, plain string ObjectId, or object with id field from JHipster Angular frontend
 /// Returns Option<ObjectId> - None if not present or null
-pub fn deserialize_optional_object_id_relationship<'de, D>(deserializer: D) -> Result<Option<ObjectId>, D::Error>
+pub fn deserialize_optional_object_id_relationship<'de, D>(
+    deserializer: D,
+) -> Result<Option<ObjectId>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -83,7 +84,9 @@ where
 /// - Field not present in JSON → None (don't update)
 /// - Field is null in JSON → Some(None) (clear the relationship)
 /// - Field has value → Some(Some(ObjectId)) (update to this value)
-pub fn deserialize_update_object_id_relationship<'de, D>(deserializer: D) -> Result<Option<Option<ObjectId>>, D::Error>
+pub fn deserialize_update_object_id_relationship<'de, D>(
+    deserializer: D,
+) -> Result<Option<Option<ObjectId>>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -98,8 +101,8 @@ where
     // Use a custom wrapper to detect if the field was present
     let opt: Option<Option<IdOrObject>> = Option::deserialize(deserializer)?;
     match opt {
-        None => Ok(None), // Field not present - don't update
-        Some(None) => Ok(Some(None)), // Field is null - clear the relationship
+        None => Ok(None),                               // Field not present - don't update
+        Some(None) => Ok(Some(None)),                   // Field is null - clear the relationship
         Some(Some(IdOrObject::Null)) => Ok(Some(None)), // Explicit null variant
         Some(Some(IdOrObject::Id(id))) => {
             if id.is_empty() {
@@ -134,11 +137,16 @@ where
     if let Ok(dt) = chrono::DateTime::parse_from_str(&s, "%Y-%m-%dT%H:%M:%S%.fZ") {
         return Ok(BsonDateTime::from_chrono(dt.with_timezone(&chrono::Utc)));
     }
-    Err(serde::de::Error::custom(format!("Unable to parse datetime: {}", s)))
+    Err(serde::de::Error::custom(format!(
+        "Unable to parse datetime: {}",
+        s
+    )))
 }
 
 /// Custom deserializer for Option<BsonDateTime> that handles ISO 8601 format from frontend
-pub fn deserialize_option_bson_datetime<'de, D>(deserializer: D) -> Result<Option<BsonDateTime>, D::Error>
+pub fn deserialize_option_bson_datetime<'de, D>(
+    deserializer: D,
+) -> Result<Option<BsonDateTime>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -149,13 +157,20 @@ where
         Some(s) => {
             // Try ISO 8601 format first (from Angular frontend)
             if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&s) {
-                return Ok(Some(BsonDateTime::from_chrono(dt.with_timezone(&chrono::Utc))));
+                return Ok(Some(BsonDateTime::from_chrono(
+                    dt.with_timezone(&chrono::Utc),
+                )));
             }
             // Try parsing as DateTime with Z suffix
             if let Ok(dt) = chrono::DateTime::parse_from_str(&s, "%Y-%m-%dT%H:%M:%S%.fZ") {
-                return Ok(Some(BsonDateTime::from_chrono(dt.with_timezone(&chrono::Utc))));
+                return Ok(Some(BsonDateTime::from_chrono(
+                    dt.with_timezone(&chrono::Utc),
+                )));
             }
-            Err(serde::de::Error::custom(format!("Unable to parse datetime: {}", s)))
+            Err(serde::de::Error::custom(format!(
+                "Unable to parse datetime: {}",
+                s
+            )))
         }
     }
 }

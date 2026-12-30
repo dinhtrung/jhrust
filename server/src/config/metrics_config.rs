@@ -3,8 +3,8 @@
 //! This module provides configuration for Prometheus metrics collection and export.
 //! Metrics are exposed at the `/management/prometheus` endpoint.
 
-pub use axum_prometheus::PrometheusMetricLayer;
 pub use axum_prometheus::Handle as MetricsHandle;
+pub use axum_prometheus::PrometheusMetricLayer;
 
 /// Configuration for Prometheus metrics
 #[derive(Debug, Clone)]

@@ -13,20 +13,24 @@ use crate::dto::{CreateUserDto, PageRequest, QsQuery, UpdateUserDto, UserDto};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::models::RoleType;
+use crate::models::{NewUser, UpdateUser};
 use crate::services::UserService;
 use crate::AppState;
-use crate::models::{NewUser, UpdateUser};
 
 /// Public user routes (limited info)
 pub fn routes() -> Router<AppState> {
-    Router::new()
-        .route("/", get(get_public_users))
+    Router::new().route("/", get(get_public_users))
 }
 
 /// Admin user management routes
 pub fn admin_routes() -> Router<AppState> {
     Router::new()
-        .route("/", get(get_all_users).post(create_user).put(update_user_from_body))
+        .route(
+            "/",
+            get(get_all_users)
+                .post(create_user)
+                .put(update_user_from_body),
+        )
         .route("/:login", get(get_user).delete(delete_user))
 }
 
@@ -68,7 +72,12 @@ pub async fn get_authorities(
     }
 
     let names = UserService::find_all_authorities(&state.db).await?;
-    Ok(Json(names.into_iter().map(|name| AuthorityDto { name }).collect()))
+    Ok(Json(
+        names
+            .into_iter()
+            .map(|name| AuthorityDto { name })
+            .collect(),
+    ))
 }
 
 /// Get a single authority by name (admin only). Bug #14 follow-on:
@@ -98,7 +107,8 @@ pub async fn get_authority(
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
     let names = UserService::find_all_authorities(&state.db).await?;
-    names.into_iter()
+    names
+        .into_iter()
         .find(|n| n == &name)
         .map(|name| Json(AuthorityDto { name }))
         .ok_or_else(|| AppError::NotFound(format!("Authority '{}' not found", name)))
@@ -126,7 +136,8 @@ pub async fn create_authority(
     if !auth_user.has_authority(RoleType::ADMIN) {
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
-    dto.validate().map_err(|e| AppError::BadRequest(e.to_string()))?;
+    dto.validate()
+        .map_err(|e| AppError::BadRequest(e.to_string()))?;
 
     UserService::create_authority(&state.db, &dto.name).await?;
     Ok((StatusCode::CREATED, Json(dto)))
@@ -170,7 +181,10 @@ async fn get_public_users(
     let user_dtos: Vec<UserDto> = users.into_iter().map(UserDto::from).collect();
 
     let response = (
-        [(header::HeaderName::from_static("x-total-count"), total.to_string())],
+        [(
+            header::HeaderName::from_static("x-total-count"),
+            total.to_string(),
+        )],
         Json(user_dtos),
     );
 
@@ -219,7 +233,10 @@ pub async fn get_all_users(
     }
 
     let response = (
-        [(header::HeaderName::from_static("x-total-count"), total.to_string())],
+        [(
+            header::HeaderName::from_static("x-total-count"),
+            total.to_string(),
+        )],
         Json(user_dtos),
     );
 
@@ -251,7 +268,8 @@ pub async fn get_user(
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
 
-    let user = UserService::find_by_login(&state.db, &login).await?
+    let user = UserService::find_by_login(&state.db, &login)
+        .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", login)))?;
     let mut user_dto = UserDto::from(user.clone());
 
@@ -289,7 +307,10 @@ pub async fn create_user(
     }
 
     // Admin-create-user with optional password (bug #13, see CreateUserDto).
-    let password = create_dto.password.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    let password = create_dto
+        .password
+        .clone()
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     let password_hash = UserService::hash_password(&password)?;
     let now = bson::DateTime::now();
 
@@ -302,7 +323,9 @@ pub async fn create_user(
         activated: create_dto.activated.unwrap_or(true),
         lang_key: create_dto.lang_key,
         image_url: create_dto.image_url,
-        authorities: create_dto.authorities.unwrap_or_else(|| vec!["ROLE_USER".to_string()]),
+        authorities: create_dto
+            .authorities
+            .unwrap_or_else(|| vec!["ROLE_USER".to_string()]),
         created_by: Some(auth_user.login.clone()),
         created_date: Some(now),
         last_modified_by: Some(auth_user.login.clone()),
@@ -340,10 +363,13 @@ pub async fn update_user_from_body(
     }
 
     // Extract login from the body
-    let login = update_dto.login.clone()
+    let login = update_dto
+        .login
+        .clone()
         .ok_or_else(|| AppError::BadRequest("Login is required".to_string()))?;
 
-    let user = UserService::find_by_login(&state.db, &login).await?
+    let user = UserService::find_by_login(&state.db, &login)
+        .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", login)))?;
 
     let now = bson::DateTime::now();
@@ -359,7 +385,8 @@ pub async fn update_user_from_body(
         last_modified_date: Some(now),
     };
 
-    let updated_user = UserService::update(&state.db, user.id.unwrap(), update, &auth_user.login).await?;
+    let updated_user =
+        UserService::update(&state.db, user.id.unwrap(), update, &auth_user.login).await?;
 
     Ok(Json(UserDto::from(updated_user)))
 }
@@ -389,7 +416,8 @@ pub async fn delete_user(
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
 
-    let user = UserService::find_by_login(&state.db, &login).await?
+    let user = UserService::find_by_login(&state.db, &login)
+        .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", login)))?;
     UserService::delete(&state.db, user.id.unwrap()).await?;
 
@@ -409,4 +437,3 @@ mod tests {
         assert!(json.contains("ROLE_ADMIN"));
     }
 }
-

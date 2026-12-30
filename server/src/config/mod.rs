@@ -1,7 +1,7 @@
 mod app_config;
 mod database;
-pub mod sentinels;
 mod metrics_config;
+pub mod sentinels;
 
 pub use app_config::*;
 pub use database::*;

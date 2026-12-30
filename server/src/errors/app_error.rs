@@ -52,7 +52,11 @@ impl IntoResponse for AppError {
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, "Forbidden", msg.clone()),
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, "Not Found", msg.clone()),
             AppError::Conflict(msg) => (StatusCode::CONFLICT, "Conflict", msg.clone()),
-            AppError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, "Validation Error", msg.clone()),
+            AppError::Validation(msg) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Validation Error",
+                msg.clone(),
+            ),
             AppError::Internal(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (
@@ -151,7 +155,10 @@ mod tests {
     #[test]
     fn test_app_error_internal_message() {
         let error = AppError::Internal("Database connection failed".to_string());
-        assert_eq!(error.to_string(), "Internal error: Database connection failed");
+        assert_eq!(
+            error.to_string(),
+            "Internal error: Database connection failed"
+        );
     }
 
     #[test]
@@ -178,7 +185,6 @@ mod tests {
         assert!(!json.contains("details"));
     }
 
-
     // Track 1 Phase 1d (2026-05-11): IntoResponse coverage. Each AppError
     // variant must produce its documented status + body shape, since
     // downstream clients (Angular ErrorInterceptor, JHipster bug-handlers)
@@ -203,7 +209,11 @@ mod tests {
             let (status, body) = body_string(err.into_response()).await;
             assert_eq!(status, StatusCode::BAD_REQUEST);
             assert!(body.contains("\"error\":\"Bad Request\""), "got: {}", body);
-            assert!(body.contains("\"message\":\"invalid field\""), "got: {}", body);
+            assert!(
+                body.contains("\"message\":\"invalid field\""),
+                "got: {}",
+                body
+            );
         }
 
         #[tokio::test]
@@ -263,8 +273,11 @@ mod tests {
             assert!(body.contains("\"message\":\"An internal error occurred\""));
             // Crucial: the sensitive original message must NOT appear in the
             // response body — only in the server-side tracing::error log.
-            assert!(!body.contains("DB password leaked"), "leaked internal detail: {}", body);
+            assert!(
+                !body.contains("DB password leaked"),
+                "leaked internal detail: {}",
+                body
+            );
         }
     }
-
 }

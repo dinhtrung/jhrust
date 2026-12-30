@@ -39,9 +39,13 @@ impl From<Category> for CategoryDto {
             sort_order: entity.sort_order,
             archived: entity.archived,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -62,8 +66,7 @@ pub struct CreateCategoryDto {
     pub archived: bool,
 }
 
-impl CreateCategoryDto {
-}
+impl CreateCategoryDto {}
 
 /// DTO for updating a Category
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -81,8 +84,7 @@ pub struct UpdateCategoryDto {
     pub archived: Option<bool>,
 }
 
-impl UpdateCategoryDto {
-}
+impl UpdateCategoryDto {}
 
 #[cfg(test)]
 mod tests {

@@ -7,7 +7,7 @@ use axum::{
 };
 use bson::oid::ObjectId;
 
-use crate::dto::{EventDto, CreateEventDto, UpdateEventDto, PageRequest, QsQuery};
+use crate::dto::{CreateEventDto, EventDto, PageRequest, QsQuery, UpdateEventDto};
 use crate::errors::AppError;
 use crate::middleware::auth::AuthUser;
 use crate::models::RoleType;
@@ -56,7 +56,10 @@ pub async fn get_all(
     let dtos: Vec<EventDto> = items.into_iter().map(EventDto::from).collect();
 
     let mut headers = HeaderMap::new();
-    headers.insert("X-Total-Count", HeaderValue::from_str(&total.to_string()).unwrap());
+    headers.insert(
+        "X-Total-Count",
+        HeaderValue::from_str(&total.to_string()).unwrap(),
+    );
 
     Ok((headers, Json(dtos)))
 }
@@ -118,7 +121,6 @@ pub async fn create(
 
     let item = EventService::create(&state.db, dto, &auth_user.login).await?;
 
-
     Ok((StatusCode::CREATED, Json(EventDto::from(item))))
 }
 
@@ -153,7 +155,6 @@ pub async fn update(
     let object_id = ObjectId::parse_str(&id)
         .map_err(|_| AppError::BadRequest("Invalid ID format".to_string()))?;
     let item = EventService::update(&state.db, object_id, dto, &auth_user.login).await?;
-
 
     Ok(Json(EventDto::from(item)))
 }
@@ -193,23 +194,25 @@ pub async fn remove(
 #[cfg(test)]
 mod integration_tests {
     use super::*;
-    use axum::middleware;
-    use axum::http::StatusCode;
-    use axum_test::TestServer;
-    use crate::test_utils::{create_test_mongo_pool, create_test_config, create_test_user_mongo, generate_test_token};
     use crate::middleware::auth::auth_middleware;
+    use crate::test_utils::{
+        create_test_config, create_test_mongo_pool, create_test_user_mongo, generate_test_token,
+    };
+    use axum::http::StatusCode;
+    use axum::middleware;
+    use axum_test::TestServer;
 
     async fn create_test_app() -> (TestServer, crate::AppState) {
         let db = create_test_mongo_pool().await;
         let config = create_test_config();
-        let state = crate::AppState {
-            db,
-            config,
-        };
+        let state = crate::AppState { db, config };
 
         let app = Router::new()
             .nest("/api/events", routes())
-            .layer(middleware::from_fn_with_state(state.clone(), auth_middleware))
+            .layer(middleware::from_fn_with_state(
+                state.clone(),
+                auth_middleware,
+            ))
             .with_state(state.clone());
 
         let server = TestServer::new(app).unwrap();
@@ -217,11 +220,7 @@ mod integration_tests {
     }
 
     fn get_auth_token(state: &crate::AppState) -> String {
-        generate_test_token(
-            &state.config,
-            "user",
-            &["ROLE_USER".to_string()],
-        )
+        generate_test_token(&state.config, "user", &["ROLE_USER".to_string()])
     }
 
     #[tokio::test]
@@ -233,7 +232,10 @@ mod integration_tests {
 
         let response = server
             .get("/api/events")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::OK);
@@ -243,9 +245,7 @@ mod integration_tests {
     async fn test_get_all_events_unauthorized() {
         let (server, _state) = create_test_app().await;
 
-        let response = server
-            .get("/api/events")
-            .await;
+        let response = server.get("/api/events").await;
 
         assert_eq!(response.status_code(), StatusCode::FORBIDDEN);
     }
@@ -263,7 +263,10 @@ mod integration_tests {
 
         let response = server
             .post("/api/events")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -279,7 +282,10 @@ mod integration_tests {
 
         let response = server
             .get("/api/events/507f1f77bcf86cd799439011")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::NOT_FOUND);
@@ -299,7 +305,10 @@ mod integration_tests {
 
         let create_response = server
             .post("/api/events")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -310,7 +319,10 @@ mod integration_tests {
         // Get the created entity
         let get_response = server
             .get(&format!("/api/events/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(get_response.status_code(), StatusCode::OK);
@@ -330,7 +342,10 @@ mod integration_tests {
 
         let create_response = server
             .post("/api/events")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -345,7 +360,10 @@ mod integration_tests {
 
         let update_response = server
             .put(&format!("/api/events/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&update_data)
             .await;
 
@@ -366,7 +384,10 @@ mod integration_tests {
 
         let create_response = server
             .post("/api/events")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .json(&new_entity)
             .await;
 
@@ -377,7 +398,10 @@ mod integration_tests {
         // Delete the entity
         let delete_response = server
             .delete(&format!("/api/events/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(delete_response.status_code(), StatusCode::NO_CONTENT);
@@ -385,7 +409,10 @@ mod integration_tests {
         // Verify it's deleted
         let get_response = server
             .get(&format!("/api/events/{}", id))
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(get_response.status_code(), StatusCode::NOT_FOUND);
@@ -402,7 +429,10 @@ mod integration_tests {
             .get("/api/events")
             .add_query_param("page", "0")
             .add_query_param("size", "10")
-            .add_header("Authorization".parse().unwrap(), format!("Bearer {}", token).parse().unwrap())
+            .add_header(
+                "Authorization".parse().unwrap(),
+                format!("Bearer {}", token).parse().unwrap(),
+            )
             .await;
 
         assert_eq!(response.status_code(), StatusCode::OK);

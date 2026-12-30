@@ -31,12 +31,9 @@ impl AppConfig {
             app_https: env::var("APP_HTTPS")
                 .map(|v| v.to_lowercase() == "true")
                 .unwrap_or(false),
-            mongodb_uri: env::var("MONGODB_URI")
-                .expect("MONGODB_URI must be set"),
-            mongodb_database: env::var("MONGODB_DATABASE")
-                .expect("MONGODB_DATABASE must be set"),
-            jwt_secret: env::var("JWT_SECRET")
-                .expect("JWT_SECRET must be set"),
+            mongodb_uri: env::var("MONGODB_URI").expect("MONGODB_URI must be set"),
+            mongodb_database: env::var("MONGODB_DATABASE").expect("MONGODB_DATABASE must be set"),
+            jwt_secret: env::var("JWT_SECRET").expect("JWT_SECRET must be set"),
             jwt_expiration_hours: env::var("JWT_EXPIRATION_HOURS")
                 .unwrap_or_else(|_| "24".to_string())
                 .parse()
@@ -152,7 +149,6 @@ mod tests {
         assert!(cfg.is_production());
     }
 
-
     #[test]
     fn test_from_env_reads_mongodb_uri() {
         let _g = ENV_LOCK.lock().unwrap();
@@ -197,7 +193,6 @@ mod tests {
         clear_app_env();
         assert_eq!(cfg.jwt_expiration_hours, 48);
     }
-
 
     #[test]
     fn test_from_env_app_https_default_false() {

@@ -28,13 +28,12 @@ impl AuthService {
         remember_me: bool,
     ) -> Result<String, AppError> {
         // Find user by login
-        let user = UserService::find_by_login(db, username).await.map_err(|_| {
-            AppError::Unauthorized("Invalid username or password".to_string())
-        })?;
+        let user = UserService::find_by_login(db, username)
+            .await
+            .map_err(|_| AppError::Unauthorized("Invalid username or password".to_string()))?;
 
-        let user = user.ok_or_else(|| {
-            AppError::Unauthorized("Invalid username or password".to_string())
-        })?;
+        let user =
+            user.ok_or_else(|| AppError::Unauthorized("Invalid username or password".to_string()))?;
 
         // Check if user is activated
         if !user.activated {
@@ -140,7 +139,8 @@ mod tests {
     #[test]
     fn test_generate_token_success() {
         let config = test_config();
-        let result = AuthService::generate_token(&config, "testuser", &["ROLE_USER".to_string()], false);
+        let result =
+            AuthService::generate_token(&config, "testuser", &["ROLE_USER".to_string()], false);
         assert!(result.is_ok());
         let token = result.unwrap();
         assert!(!token.is_empty());
@@ -149,7 +149,8 @@ mod tests {
     #[test]
     fn test_generate_token_with_remember_me() {
         let config = test_config();
-        let result = AuthService::generate_token(&config, "testuser", &["ROLE_USER".to_string()], true);
+        let result =
+            AuthService::generate_token(&config, "testuser", &["ROLE_USER".to_string()], true);
         assert!(result.is_ok());
         let token = result.unwrap();
         assert!(!token.is_empty());
@@ -191,7 +192,8 @@ mod tests {
     #[test]
     fn test_token_contains_valid_jwt_structure() {
         let config = test_config();
-        let token = AuthService::generate_token(&config, "user", &["ROLE_USER".to_string()], false).unwrap();
+        let token = AuthService::generate_token(&config, "user", &["ROLE_USER".to_string()], false)
+            .unwrap();
         // JWT tokens have 3 parts separated by dots
         let parts: Vec<&str> = token.split('.').collect();
         assert_eq!(parts.len(), 3, "JWT should have 3 parts");
@@ -219,4 +221,3 @@ mod tests {
         assert!(!token.is_empty());
     }
 }
-

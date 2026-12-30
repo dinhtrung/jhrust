@@ -51,7 +51,10 @@ impl UserService {
             Err(e) => {
                 let msg = e.to_string().to_lowercase();
                 if msg.contains("duplicate") || msg.contains("e11000") {
-                    Err(AppError::BadRequest(format!("Authority '{}' already exists", name)))
+                    Err(AppError::BadRequest(format!(
+                        "Authority '{}' already exists",
+                        name
+                    )))
                 } else {
                     Err(AppError::Internal(e.to_string()))
                 }
@@ -67,7 +70,10 @@ impl UserService {
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
         if result.deleted_count == 0 {
-            return Err(AppError::NotFound(format!("Authority '{}' not found", name)));
+            return Err(AppError::NotFound(format!(
+                "Authority '{}' not found",
+                name
+            )));
         }
         Ok(())
     }
@@ -100,7 +106,7 @@ impl UserService {
                         "password_hash": password_hash,
                         "last_modified_date": now
                     }
-                }
+                },
             )
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -134,7 +140,7 @@ impl UserService {
                         "last_modified_by": login,
                         "last_modified_date": now
                     }
-                }
+                },
             )
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -191,7 +197,11 @@ impl UserService {
 
         // Build sort document
         let (sort_field, sort_dir) = page_request.primary_sort().unwrap_or(("login", "asc"));
-        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") { -1 } else { 1 };
+        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") {
+            -1
+        } else {
+            1
+        };
         let sort_doc = doc! { sort_field: sort_order };
 
         // Execute query with pagination
@@ -212,10 +222,7 @@ impl UserService {
     }
 
     /// Create a new user
-    pub async fn create(
-        db: &MongoPool,
-        new_user: NewUser,
-    ) -> Result<User, AppError> {
+    pub async fn create(db: &MongoPool, new_user: NewUser) -> Result<User, AppError> {
         let collection = Self::collection(db);
         let now = BsonDateTime::now();
 
@@ -236,11 +243,11 @@ impl UserService {
             last_modified_date: Some(now),
         };
 
-        let result = collection
-            .insert_one(&user)
-            .await?;
+        let result = collection.insert_one(&user).await?;
 
-        let id = result.inserted_id.as_object_id()
+        let id = result
+            .inserted_id
+            .as_object_id()
             .ok_or_else(|| AppError::Internal("Failed to get inserted ID".to_string()))?;
 
         Self::find_by_id(db, id).await
@@ -305,7 +312,10 @@ impl UserService {
     }
 
     /// Get authorities for a user
-    pub async fn get_authorities(db: &MongoPool, user_id: ObjectId) -> Result<Vec<String>, AppError> {
+    pub async fn get_authorities(
+        db: &MongoPool,
+        user_id: ObjectId,
+    ) -> Result<Vec<String>, AppError> {
         let user = Self::find_by_id(db, user_id).await?;
         Ok(user.authorities)
     }
@@ -321,7 +331,7 @@ impl UserService {
         collection
             .update_one(
                 doc! { "_id": user_id },
-                doc! { "$set": { "authorities": &authorities } }
+                doc! { "$set": { "authorities": &authorities } },
             )
             .await
             .map_err(|e| AppError::Internal(e.to_string()))?;
@@ -357,7 +367,7 @@ impl UserService {
             first_name: None,
             last_name: None,
             email: email.to_lowercase(),
-            activated: true,  // Already activated since email is disabled
+            activated: true, // Already activated since email is disabled
             lang_key,
             image_url: None,
             authorities: vec!["ROLE_USER".to_string()],
@@ -369,7 +379,6 @@ impl UserService {
 
         Self::create(db, new_user).await
     }
-
 }
 
 #[cfg(test)]

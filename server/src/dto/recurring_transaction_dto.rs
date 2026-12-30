@@ -1,10 +1,12 @@
+use crate::dto::common::{
+    deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship,
+};
+use bson::oid::ObjectId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use validator::Validate;
-use bson::oid::ObjectId;
-use crate::dto::common::{deserialize_optional_object_id_relationship, deserialize_update_object_id_relationship};
 
-use crate::models::{RecurringTransaction, Category, Wallet, User};
+use crate::models::{Category, RecurringTransaction, User, Wallet};
 
 /// Minimal DTO for Category relationship in RecurringTransaction responses
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -99,9 +101,13 @@ impl From<RecurringTransaction> for RecurringTransactionDto {
             wallet: None,
             owner: None,
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -127,9 +133,13 @@ impl RecurringTransactionDto {
             wallet: wallet.map(RecurringTransactionWalletRelationDto::from),
             owner: owner.map(RecurringTransactionUserRelationDto::from),
             created_by: entity.created_by,
-            created_date: entity.created_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            created_date: entity
+                .created_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
             last_modified_by: entity.last_modified_by,
-            last_modified_date: entity.last_modified_date.and_then(|d| d.try_to_rfc3339_string().ok()),
+            last_modified_date: entity
+                .last_modified_date
+                .and_then(|d| d.try_to_rfc3339_string().ok()),
         }
     }
 }
@@ -148,19 +158,30 @@ pub struct CreateRecurringTransactionDto {
     pub next_run_date: chrono::NaiveDate,
     pub active: bool,
     pub note: Option<String>,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<ObjectId>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<ObjectId>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_optional_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_optional_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<ObjectId>,
 }
 
-impl CreateRecurringTransactionDto {
-}
+impl CreateRecurringTransactionDto {}
 
 /// DTO for updating a RecurringTransaction
 #[derive(Debug, Clone, Deserialize, Validate, ToSchema)]
@@ -176,19 +197,30 @@ pub struct UpdateRecurringTransactionDto {
     pub next_run_date: Option<chrono::NaiveDate>,
     pub active: Option<bool>,
     pub note: Option<String>,
-    #[serde(default, rename = "category", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "category",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub category_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "wallet", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "wallet",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub wallet_id: Option<Option<ObjectId>>,
-    #[serde(default, rename = "owner", deserialize_with = "deserialize_update_object_id_relationship")]
+    #[serde(
+        default,
+        rename = "owner",
+        deserialize_with = "deserialize_update_object_id_relationship"
+    )]
     #[schema(value_type = Option<String>)]
     pub owner_id: Option<Option<ObjectId>>,
 }
 
-impl UpdateRecurringTransactionDto {
-}
+impl UpdateRecurringTransactionDto {}
 
 #[cfg(test)]
 mod tests {
@@ -197,7 +229,9 @@ mod tests {
     use bson::DateTime as BsonDateTime;
     use validator::Validate;
 
-    mod recurringTransaction_dto_tests {
+    mod recurring_transaction_dto_tests {
+        use chrono::NaiveDate;
+
         use super::*;
 
         fn create_test_entity() -> RecurringTransaction {
@@ -207,7 +241,7 @@ mod tests {
                 amount: 42.5,
                 frequency: "test_value".to_string(),
                 interval_count: 42,
-                next_run_date: "test_value".to_string(),
+                next_run_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 active: true,
                 note: Some("test_value".to_string()),
                 category_id: Some(ObjectId::new()),
@@ -221,7 +255,7 @@ mod tests {
         }
 
         #[test]
-        fn test_recurringTransaction_dto_from_entity() {
+        fn test_recurring_transaction_dto_from_entity() {
             let entity = create_test_entity();
             let dto = RecurringTransactionDto::from(entity);
             assert!(!dto.id.is_empty());
@@ -230,7 +264,7 @@ mod tests {
         }
 
         #[test]
-        fn test_recurringTransaction_dto_serialization() {
+        fn test_recurring_transaction_dto_serialization() {
             let entity = create_test_entity();
             let dto = RecurringTransactionDto::from(entity);
             let json = serde_json::to_string(&dto).unwrap();
@@ -238,24 +272,26 @@ mod tests {
         }
 
         #[test]
-        fn test_recurringTransaction_dto_deserialization() {
-            let json = r#"{"id":"507f1f77bcf86cd799439011","name":"test","amount":1.0,"frequency":"test","intervalCount":1,"nextRunDate":"test","active":true}"#;
+        fn test_recurring_transaction_dto_deserialization() {
+            let json = r#"{"id":"507f1f77bcf86cd799439011","name":"test","amount":1.0,"frequency":"test","intervalCount":1,"nextRunDate":"2026-12-30","active":true}"#;
             let dto: RecurringTransactionDto = serde_json::from_str(json).unwrap();
             assert_eq!(dto.id, "507f1f77bcf86cd799439011");
         }
     }
 
-    mod create_recurringTransaction_dto_tests {
+    mod create_recurring_transaction_dto_tests {
+        use chrono::NaiveDate;
+
         use super::*;
 
         #[test]
-        fn test_create_recurringTransaction_dto_valid() {
+        fn test_create_recurring_transaction_dto_valid() {
             let dto = CreateRecurringTransactionDto {
                 name: "valid_value".to_string(),
                 amount: 1.0,
                 frequency: "valid_value".to_string(),
                 interval_count: 1,
-                next_run_date: "valid_value".to_string(),
+                next_run_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 active: true,
                 note: None,
                 category_id: None,
@@ -266,20 +302,20 @@ mod tests {
         }
 
         #[test]
-        fn test_create_recurringTransaction_dto_deserialization() {
-            let json = r#"{"name":"test_value","amount":1.0,"frequency":"test_value","intervalCount":1,"nextRunDate":"test_value","active":true}"#;
+        fn test_create_recurring_transaction_dto_deserialization() {
+            let json = r#"{"name":"test_value","amount":1.0,"frequency":"test_value","intervalCount":1,"nextRunDate":"2026-12-30","active":true}"#;
             let result: Result<CreateRecurringTransactionDto, _> = serde_json::from_str(json);
             assert!(result.is_ok());
         }
 
         #[test]
-        fn test_create_recurringTransaction_dto_empty_string_invalid() {
+        fn test_create_recurring_transaction_dto_empty_string_invalid() {
             let dto = CreateRecurringTransactionDto {
                 name: "".to_string(),
                 amount: 1.0,
                 frequency: "valid".to_string(),
                 interval_count: 1,
-                next_run_date: "valid".to_string(),
+                next_run_date: NaiveDate::from_ymd_opt(2026, 12, 30).unwrap(),
                 active: true,
                 note: None,
                 category_id: None,
@@ -290,11 +326,11 @@ mod tests {
         }
     }
 
-    mod update_recurringTransaction_dto_tests {
+    mod update_recurring_transaction_dto_tests {
         use super::*;
 
         #[test]
-        fn test_update_recurringTransaction_dto_all_none_valid() {
+        fn test_update_recurring_transaction_dto_all_none_valid() {
             let dto = UpdateRecurringTransactionDto {
                 name: None,
                 amount: None,
@@ -311,7 +347,7 @@ mod tests {
         }
 
         #[test]
-        fn test_update_recurringTransaction_dto_deserialization() {
+        fn test_update_recurring_transaction_dto_deserialization() {
             let json = r#"{}"#;
             let result: Result<UpdateRecurringTransactionDto, _> = serde_json::from_str(json);
             assert!(result.is_ok());

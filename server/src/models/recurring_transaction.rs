@@ -85,14 +85,12 @@ impl RecurringTransaction {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn test_recurringTransaction_clone() {
+    fn test_recurring_transaction_clone() {
         let entity = RecurringTransaction {
             id: Some(ObjectId::new()),
             name: "test".to_string(),
@@ -115,7 +113,7 @@ mod tests {
     }
 
     #[test]
-    fn test_recurringTransaction_debug() {
+    fn test_recurring_transaction_debug() {
         let entity = RecurringTransaction {
             id: Some(ObjectId::new()),
             name: "test".to_string(),
@@ -138,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn test_new_recurringTransaction_creation() {
+    fn test_new_recurring_transaction_creation() {
         let new_entity = NewRecurringTransaction {
             name: "test".to_string(),
             amount: 42.5,
@@ -159,13 +157,13 @@ mod tests {
     }
 
     #[test]
-    fn test_update_recurringTransaction_default() {
+    fn test_update_recurring_transaction_default() {
         let update = UpdateRecurringTransaction::default();
         assert!(update.last_modified_by.is_none());
     }
 
     #[test]
-    fn test_recurringTransaction_serialization() {
+    fn test_recurring_transaction_serialization() {
         let entity = RecurringTransaction {
             id: Some(ObjectId::new()),
             name: "test".to_string(),
@@ -188,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn test_recurringTransaction_id_str() {
+    fn test_recurring_transaction_id_str() {
         let entity = RecurringTransaction {
             id: Some(ObjectId::new()),
             name: "test".to_string(),
