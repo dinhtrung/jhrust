@@ -1,0 +1,52 @@
+{
+  "name": "jhrust",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Description for Jhrust",
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "app:up": "docker compose -f docker/app.yml up --wait",
+    "build": "npm run -w client/ build",
+    "ci:e2e:dev": "concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e:headless",
+    "ci:e2e:prepare": "npm run ci:e2e:prepare:docker",
+    "ci:e2e:prepare:docker": "npm run services:up --if-present && docker ps -a",
+    "ci:e2e:run": "concurrently -k -s first -n application,e2e -c red,blue npm:ci:e2e:server:start npm:e2e:headless",
+    "ci:e2e:teardown": "npm run ci:e2e:teardown:docker --if-present",
+    "ci:e2e:teardown:docker": "docker compose -f docker/services.yml down -v && docker ps -a",
+    "ci:frontend:test": "npm run -w client/ ci:frontend:test",
+    "docker:db:down": "docker compose -f docker/mongodb.yml down -v",
+    "docker:db:up": "docker compose -f docker/mongodb.yml up --wait",
+    "e2e:dev": "concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e",
+    "e2e:devserver": "concurrently -k -s first -n backend,frontend,e2e -c red,yellow,blue npm:backend:start npm:start \"wait-on -t 180000 http-get://127.0.0.1:9000 && E2E_BASE_URL=http://localhost:9000 npm run e2e:headless\"",
+    "pree2e:headless": "npm run ci:server:await --if-present",
+    "e2e:headless": "npm run -w client/ e2e:headless",
+    "lint": "npm run -w client/ lint",
+    "prepare": "husky",
+    "prettier:check": "prettier --check \"{,.blueprint/**/,src/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts,java,html,tsx,css,scss}\"",
+    "prettier:format": "prettier --write \"{,.blueprint/**/,src/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts,java,html,tsx,css,scss}\"",
+    "services:up": "docker compose -f docker/services.yml up --wait",
+    "start": "npm run -w client/ start",
+    "test": "npm run -w client/ test",
+    "webapp:build": "npm run -w client/ webapp:build"
+  },
+  "config": {
+    "default_environment": "prod"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "generator-jhipster": "9.5.0",
+    "generator-jhipster-rust": "1.0.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "prettier": "3.9.6",
+    "prettier-plugin-packagejson": "3.0.2"
+  },
+  "engines": {},
+  "allowScripts": {
+    "@playwright/test": true
+  }
+}

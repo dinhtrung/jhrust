@@ -1,0 +1,43 @@
+{
+  "generator-jhipster": {
+    "applicationType": "monolith",
+    "authenticationType": "jwt",
+    "backendType": "Rust",
+    "baseName": "jhrust",
+    "blueprints": [
+      {
+        "name": "generator-jhipster-rust",
+        "version": "1.0.1"
+      }
+    ],
+    "circuitBreaker": null,
+    "clientFramework": "react",
+    "clientTheme": "darkly",
+    "clientThemeVariant": "primary",
+    "creationTimestamp": 1798603245086,
+    "databaseType": "mongodb",
+    "defaultCommand": "app",
+    "devDatabaseType": "mongodb",
+    "distributedTracing": null,
+    "enableEmail": false,
+    "enableSwaggerCodegen": true,
+    "enableTranslation": true,
+    "entities": [],
+    "externalConfig": null,
+    "jhipsterVersion": "9.5.0",
+    "languages": ["en", "de"],
+    "messageBroker": "no",
+    "microfrontend": null,
+    "microfrontends": [],
+    "monitoring": "prometheus",
+    "nativeLanguage": "en",
+    "secretsManagement": null,
+    "serviceDiscoveryType": null,
+    "testFrameworks": ["playwright"],
+    "withAdminUi": false
+  },
+  "generator-jhipster-rust": {
+    "blueprintVersion": "1.0.1",
+    "rustVersion": "1.75.0"
+  }
+}

@@ -1,0 +1,384 @@
+use argon2::{
+    password_hash::{rand_core::OsRng, PasswordHasher, SaltString},
+    Argon2,
+};
+use bson::{doc, oid::ObjectId, DateTime as BsonDateTime};
+use futures::TryStreamExt;
+use mongodb::Collection;
+
+use crate::db::MongoPool;
+use crate::dto::PageRequest;
+use crate::errors::AppError;
+use crate::models::{Authority, NewUser, UpdateUser, User};
+
+pub struct UserService;
+
+impl UserService {
+    fn collection(db: &MongoPool) -> Collection<User> {
+        db.collection::<User>("users")
+    }
+
+    fn authority_collection(db: &MongoPool) -> Collection<Authority> {
+        db.collection::<Authority>("authorities")
+    }
+
+    // Authority CRUD (bug #14 fix from 1-a.5.0). MongoDB stores authorities
+    // in their own collection keyed by `_id` (matches mongodb_init.js seed).
+
+    /// List all authority names (sorted)
+    pub async fn find_all_authorities(db: &MongoPool) -> Result<Vec<String>, AppError> {
+        use mongodb::options::FindOptions;
+        let collection = Self::authority_collection(db);
+        let opts = FindOptions::builder().sort(doc! { "_id": 1 }).build();
+        let cursor = collection
+            .find(doc! {})
+            .with_options(opts)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        let docs: Vec<Authority> = cursor
+            .try_collect()
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(docs.into_iter().map(|a| a.name).collect())
+    }
+
+    /// Create a new authority. Returns BadRequest if already exists.
+    pub async fn create_authority(db: &MongoPool, name: &str) -> Result<Authority, AppError> {
+        let collection = Self::authority_collection(db);
+        let authority = Authority::new(name);
+        match collection.insert_one(&authority).await {
+            Ok(_) => Ok(authority),
+            Err(e) => {
+                let msg = e.to_string().to_lowercase();
+                if msg.contains("duplicate") || msg.contains("e11000") {
+                    Err(AppError::BadRequest(format!("Authority '{}' already exists", name)))
+                } else {
+                    Err(AppError::Internal(e.to_string()))
+                }
+            }
+        }
+    }
+
+    /// Delete an authority. Returns NotFound if it didn't exist.
+    pub async fn delete_authority(db: &MongoPool, name: &str) -> Result<(), AppError> {
+        let collection = Self::authority_collection(db);
+        let result = collection
+            .delete_one(doc! { "_id": name })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        if result.deleted_count == 0 {
+            return Err(AppError::NotFound(format!("Authority '{}' not found", name)));
+        }
+        Ok(())
+    }
+
+    /// Hash a password using Argon2
+    pub fn hash_password(password: &str) -> Result<String, AppError> {
+        let salt = SaltString::generate(&mut OsRng);
+        let argon2 = Argon2::default();
+
+        argon2
+            .hash_password(password.as_bytes(), &salt)
+            .map(|hash| hash.to_string())
+            .map_err(|e| AppError::Internal(format!("Failed to hash password: {}", e)))
+    }
+
+    /// Update user password
+    pub async fn update_password(
+        db: &MongoPool,
+        login: &str,
+        password_hash: &str,
+    ) -> Result<(), AppError> {
+        let collection = Self::collection(db);
+        let now = BsonDateTime::now();
+
+        collection
+            .update_one(
+                doc! { "login": login },
+                doc! {
+                    "$set": {
+                        "password_hash": password_hash,
+                        "last_modified_date": now
+                    }
+                }
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Ok(())
+    }
+
+    /// Update current user's account settings (used by POST /api/account)
+    pub async fn update_account(
+        db: &MongoPool,
+        login: &str,
+        first_name: Option<String>,
+        last_name: Option<String>,
+        email: String,
+        lang_key: Option<String>,
+        image_url: Option<String>,
+    ) -> Result<(), AppError> {
+        let collection = Self::collection(db);
+        let now = BsonDateTime::now();
+
+        collection
+            .update_one(
+                doc! { "login": login },
+                doc! {
+                    "$set": {
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "email": email,
+                        "lang_key": lang_key,
+                        "image_url": image_url,
+                        "last_modified_by": login,
+                        "last_modified_date": now
+                    }
+                }
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Ok(())
+    }
+
+    /// Find user by login
+    pub async fn find_by_login(db: &MongoPool, login: &str) -> Result<Option<User>, AppError> {
+        let collection = Self::collection(db);
+
+        collection
+            .find_one(doc! { "login": login })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
+    /// Find user by email
+    pub async fn find_by_email(db: &MongoPool, email: &str) -> Result<Option<User>, AppError> {
+        let collection = Self::collection(db);
+
+        collection
+            .find_one(doc! { "email": email })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
+    /// Find user by ID
+    pub async fn find_by_id(db: &MongoPool, id: ObjectId) -> Result<User, AppError> {
+        let collection = Self::collection(db);
+
+        collection
+            .find_one(doc! { "_id": id })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?
+            .ok_or_else(|| AppError::NotFound(format!("User {} not found", id)))
+    }
+
+    /// Find all users with pagination
+    pub async fn find_all(
+        db: &MongoPool,
+        page_request: &PageRequest,
+    ) -> Result<(Vec<User>, i64), AppError> {
+        let collection = Self::collection(db);
+        let page = page_request.page.unwrap_or(0) as u64;
+        let size = page_request.size.unwrap_or(20).min(100);
+        let skip = page * size as u64;
+
+        // Get total count
+        let total = collection
+            .count_documents(doc! {})
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        // Build sort document
+        let (sort_field, sort_dir) = page_request.primary_sort().unwrap_or(("login", "asc"));
+        let sort_order = if sort_dir.eq_ignore_ascii_case("desc") { -1 } else { 1 };
+        let sort_doc = doc! { sort_field: sort_order };
+
+        // Execute query with pagination
+        let cursor = collection
+            .find(doc! {})
+            .sort(sort_doc)
+            .skip(skip)
+            .limit(size)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let results: Vec<User> = cursor
+            .try_collect()
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Ok((results, total as i64))
+    }
+
+    /// Create a new user
+    pub async fn create(
+        db: &MongoPool,
+        new_user: NewUser,
+    ) -> Result<User, AppError> {
+        let collection = Self::collection(db);
+        let now = BsonDateTime::now();
+
+        let user = User {
+            id: None,
+            login: new_user.login,
+            password_hash: new_user.password_hash,
+            first_name: new_user.first_name,
+            last_name: new_user.last_name,
+            email: new_user.email,
+            activated: new_user.activated,
+            lang_key: new_user.lang_key,
+            image_url: new_user.image_url,
+            authorities: new_user.authorities,
+            created_by: new_user.created_by,
+            created_date: Some(now),
+            last_modified_by: new_user.last_modified_by,
+            last_modified_date: Some(now),
+        };
+
+        let result = collection
+            .insert_one(&user)
+            .await?;
+
+        let id = result.inserted_id.as_object_id()
+            .ok_or_else(|| AppError::Internal("Failed to get inserted ID".to_string()))?;
+
+        Self::find_by_id(db, id).await
+    }
+
+    /// Update an existing user
+    pub async fn update(
+        db: &MongoPool,
+        id: ObjectId,
+        update: UpdateUser,
+        modified_by: &str,
+    ) -> Result<User, AppError> {
+        let collection = Self::collection(db);
+        let now = BsonDateTime::now();
+
+        // Build update document dynamically
+        let mut update_doc = doc! {
+            "last_modified_by": modified_by,
+            "last_modified_date": now,
+        };
+
+        if let Some(first_name) = update.first_name {
+            update_doc.insert("first_name", first_name);
+        }
+        if let Some(last_name) = update.last_name {
+            update_doc.insert("last_name", last_name);
+        }
+        if let Some(email) = update.email {
+            update_doc.insert("email", email);
+        }
+        if let Some(activated) = update.activated {
+            update_doc.insert("activated", activated);
+        }
+        if let Some(lang_key) = update.lang_key {
+            update_doc.insert("lang_key", lang_key);
+        }
+        if let Some(image_url) = update.image_url {
+            update_doc.insert("image_url", image_url);
+        }
+        if let Some(authorities) = update.authorities {
+            update_doc.insert("authorities", authorities);
+        }
+
+        collection
+            .update_one(doc! { "_id": id }, doc! { "$set": update_doc })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Self::find_by_id(db, id).await
+    }
+
+    /// Delete a user
+    pub async fn delete(db: &MongoPool, id: ObjectId) -> Result<(), AppError> {
+        let collection = Self::collection(db);
+
+        collection
+            .delete_one(doc! { "_id": id })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Ok(())
+    }
+
+    /// Get authorities for a user
+    pub async fn get_authorities(db: &MongoPool, user_id: ObjectId) -> Result<Vec<String>, AppError> {
+        let user = Self::find_by_id(db, user_id).await?;
+        Ok(user.authorities)
+    }
+
+    /// Update user authorities
+    pub async fn update_authorities(
+        db: &MongoPool,
+        user_id: ObjectId,
+        authorities: Vec<String>,
+    ) -> Result<User, AppError> {
+        let collection = Self::collection(db);
+
+        collection
+            .update_one(
+                doc! { "_id": user_id },
+                doc! { "$set": { "authorities": &authorities } }
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        Self::find_by_id(db, user_id).await
+    }
+
+    /// Create a new registered user (already activated, used when email is disabled)
+    pub async fn create_registered_user(
+        db: &MongoPool,
+        login: String,
+        email: String,
+        password: &str,
+        lang_key: Option<String>,
+    ) -> Result<User, AppError> {
+        // Check if login already exists
+        if Self::find_by_login(db, &login).await?.is_some() {
+            return Err(AppError::BadRequest("Login already exists".to_string()));
+        }
+
+        // Check if email already exists
+        if Self::find_by_email(db, &email).await?.is_some() {
+            return Err(AppError::BadRequest("Email already exists".to_string()));
+        }
+
+        // Hash the password
+        let password_hash = Self::hash_password(password)?;
+        let now = BsonDateTime::now();
+
+        let new_user = NewUser {
+            login: login.to_lowercase(),
+            password_hash,
+            first_name: None,
+            last_name: None,
+            email: email.to_lowercase(),
+            activated: true,  // Already activated since email is disabled
+            lang_key,
+            image_url: None,
+            authorities: vec!["ROLE_USER".to_string()],
+            created_by: Some("anonymousUser".to_string()),
+            created_date: Some(now),
+            last_modified_by: Some("anonymousUser".to_string()),
+            last_modified_date: Some(now),
+        };
+
+        Self::create(db, new_user).await
+    }
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_user_service_struct() {
+        // Verify UserService can be instantiated
+        let _service = UserService;
+    }
+}
