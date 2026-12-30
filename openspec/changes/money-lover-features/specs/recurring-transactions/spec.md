@@ -1,0 +1,45 @@
+## Purpose
+
+Recurring rules that describe a periodic bill or income and materialise a transaction each time the rule comes due.
+
+## ADDED Requirements
+
+### Requirement: Recurring rule fields
+
+A recurring rule SHALL carry a required `name` (1–120 chars), a required signed `amount`, a required `frequency` in `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`, a required `intervalCount` (≥ 1), a required `nextRunDate`, a required boolean `active`, a required category reference, a required wallet reference and an optional `note`.
+
+#### Scenario: Monthly recurring rule created
+- **WHEN** a rule is created with name "Thuê nhà", amount −6709000, `frequency` `MONTHLY`, `intervalCount` 1, `nextRunDate` 2027-01-10, `active` true, a category and a wallet
+- **THEN** it is stored and returned with those values
+
+#### Scenario: Interval below one rejected
+- **WHEN** a rule is created with `intervalCount` 0
+- **THEN** the request is rejected with a 400 validation error
+
+#### Scenario: Category and wallet are mandatory
+- **WHEN** a rule is submitted without a category or without a wallet reference
+- **THEN** the request is rejected with a 400 validation error
+
+### Requirement: Due rule materialises a transaction
+
+When an `active` rule's `nextRunDate` is on or before today, the rule SHALL create one transaction dated `nextRunDate` using the rule's amount (negative amount → `EXPENSE`, positive → `INCOME`), category and wallet, with `excludeReport` false, and SHALL advance `nextRunDate` by `intervalCount` times the frequency.
+
+#### Scenario: Due monthly rule creates one transaction and advances
+- **WHEN** an active monthly rule with interval 1 and `nextRunDate` 2027-01-10 is evaluated on 2027-01-12
+- **THEN** one transaction dated 2027-01-10 is created and `nextRunDate` becomes 2027-02-10
+
+#### Scenario: Rule not yet due does nothing
+- **WHEN** an active rule has `nextRunDate` 2027-02-10 and is evaluated on 2027-01-12
+- **THEN** no transaction is created and `nextRunDate` is unchanged
+
+#### Scenario: Paused rule does not generate
+- **WHEN** a rule has `nextRunDate` in the past but `active` false
+- **THEN** evaluating it creates no transaction
+
+### Requirement: Pause and resume
+
+Setting `active` false SHALL pause generation without deleting already materialised transactions; setting it true again SHALL resume from the stored `nextRunDate`.
+
+#### Scenario: Paused rule keeps past transactions
+- **WHEN** a rule that has generated two transactions is paused
+- **THEN** both transactions remain and no further transaction is created until it is reactivated

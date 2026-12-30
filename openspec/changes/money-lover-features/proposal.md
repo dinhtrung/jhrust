@@ -1,0 +1,71 @@
+## Why
+
+`jhrust` is a JHipster-Rust clone (Axum + MongoDB) of the personal-finance app Money Lover
+(moneylover.me), the app the owner uses daily and exports CSV from. The domain model already
+lives in `moneylover.jdl:13-97` (seven entities: Currency, Wallet, Category, Event, Transaction,
+Budget, RecurringTransaction) and the generated CRUD runs under `/api`, but no spec states what
+the product must do: which Money Lover features the clone covers, what every field means, and
+how Money Lover semantics carry over — signed amounts, the `Exclude Report` flag, paired transfer
+legs, event grouping, category-scoped budgets. Feature work (reporting, import/export, ownership,
+recurrence) is unplanable until that contract exists.
+
+## What Changes
+
+- Add one OpenSpec change set that writes the Money Lover feature contract as ten new
+  capabilities, each derived from `moneylover.jdl` and the owner's real Money Lover export
+  (`ID,Note,Amount,Category,Account,Currency,Date,Event,Exclude Report`).
+- No code change in this MR: docs-only. Implementation tasks are listed in `tasks.md` and
+  remain unticked; each capability lands as its own implementation change.
+
+### Known Money Lover feature inventory
+
+| Money Lover feature | Covered by |
+|---|---|
+| Wallets/accounts (cash, bank, credit card, savings, e-wallet) | `wallet-management` |
+| Credit-card terms (limit, statement day, due day) | `wallet-management` |
+| Transactions: note, amount, date, category, wallet, event, currency | `transaction-tracking` |
+| Income / expense / transfer, paired transfer legs | `transaction-tracking` |
+| Exclude from report (loans, debts, transfers) | `transaction-tracking`, `reporting` |
+| Expense / income categories with icon and colour | `category-management` |
+| Budgets per category, period and alert threshold | `budget-management` |
+| Events (trips, Tết, projects) grouping transactions | `event-tracking` |
+| Recurring transactions / bills | `recurring-transactions` |
+| Multi-currency wallet and exchange rate | `currency-management` |
+| Monthly income/expense summary, category breakdown, net cash flow | `reporting` |
+| CSV export/import in the Money Lover 9-column format | `transaction-import-export` |
+| Login, roles, per-user data, audit trail | `user-access-control` |
+
+### Not in this change set (known Money Lover features deferred)
+
+- Sub-category hierarchy (Money Lover nests e.g. "Ăn uống › Trưa") — not modelled in
+  `moneylover.jdl:37-44`; open question in `design.md`.
+- Debt / loan ledger module, savings goals, shared/family wallets, cloud multi-device sync,
+  bank-statement sync, receipt attachments, PIN/biometric lock, push notifications, native
+  mobile apps — none modelled in `moneylover.jdl`, all outside the web clone's first contract.
+
+## Capabilities
+
+### New Capabilities
+
+- `wallet-management`: money-holding accounts, balances, credit-card terms, archive, report exclusion.
+- `transaction-tracking`: ledger entries, signed amounts, transfer pairs, exclude-report flag, pagination.
+- `category-management`: typed expense/income categories, ordering, archive.
+- `budget-management`: per-category budgets with period, progress and alert threshold.
+- `event-tracking`: named time-bounded events grouping transactions.
+- `recurring-transactions`: scheduled rules that materialise transactions.
+- `currency-management`: currency catalogue and exchange rates.
+- `reporting`: monthly totals, category breakdown, excluded-transaction section.
+- `transaction-import-export`: Money Lover CSV export and import.
+- `user-access-control`: JWT auth, roles, ownership and audit fields.
+
+### Modified Capabilities
+
+<!-- none -->
+
+## Impact
+
+- `openspec/changes/money-lover-features/` only: `proposal.md`, `design.md`, `tasks.md`,
+  `.openspec.yaml` and ten `specs/<capability>/spec.md` files.
+- No source, dependency, schema or migration change.
+- Grounded in `moneylover.jdl:13-97`, `server/src/main.rs:174-199`,
+  `server/src/handlers/*.rs` and `server/src/dto/*_dto.rs` as they stand on `main`.

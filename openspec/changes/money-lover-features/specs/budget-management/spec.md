@@ -1,0 +1,57 @@
+## Purpose
+
+Per-category spending budgets with a period, an optional wallet scope, progress tracking and an alert threshold.
+
+## ADDED Requirements
+
+### Requirement: Budget definition
+
+A budget SHALL carry a required `name` (1–100 chars), a required `amount` (≥ 0), a required `budgetPeriod` in `MONTHLY`, `WEEKLY`, `YEARLY`, `CUSTOM`, a required `startDate`, an optional `endDate`, an optional `alertThresholdPercent` (0–100), a required boolean `notifyEnabled`, a required category reference and an optional wallet reference.
+
+#### Scenario: Monthly category budget created
+- **WHEN** a budget is created for category "Bia" with amount 2000000, `budgetPeriod` `MONTHLY`, `startDate` 2027-01-01, `alertThresholdPercent` 80 and `notifyEnabled` true
+- **THEN** it is stored and returned with those values
+
+#### Scenario: Category is mandatory
+- **WHEN** a budget is submitted without a category reference
+- **THEN** the request is rejected with a 400 validation error
+
+### Requirement: Budgets are per category
+
+A budget SHALL bind to exactly one category and SHALL NOT aggregate several categories into a wallet-level envelope; the optional wallet reference only narrows the transactions counted toward that category's budget.
+
+#### Scenario: Budget with no wallet counts the whole category
+- **WHEN** a monthly budget on "Bia" has no wallet reference
+- **THEN** its progress counts every expense in "Bia" regardless of wallet
+
+#### Scenario: Budget with wallet counts only that wallet
+- **WHEN** a monthly budget on "Bia" references wallet A
+- **THEN** its progress counts only expense transactions in "Bia" made from wallet A
+
+### Requirement: Budget period bounds
+
+For `CUSTOM` budgets `endDate` SHALL be required and SHALL be on or after `startDate`; for the other periods the active range SHALL be derived from `startDate` (one day for `WEEKLY`, one month for `MONTHLY`, one year for `YEARLY`).
+
+#### Scenario: Custom budget without end date rejected
+- **WHEN** a budget is created with `budgetPeriod` `CUSTOM` and no `endDate`
+- **THEN** the request is rejected with a 400 validation error
+
+#### Scenario: Custom budget with end date before start rejected
+- **WHEN** a `CUSTOM` budget has `endDate` earlier than `startDate`
+- **THEN** the request is rejected with a 400 validation error
+
+### Requirement: Budget progress and alert threshold
+
+Budget spent SHALL be the sum of absolute amounts of `EXPENSE` transactions in the budget's category (and wallet when set) dated within the active period, excluding `excludeReport` true rows and transfer legs; when spent reaches `alertThresholdPercent` of `amount` while `notifyEnabled` is true the budget SHALL be reported as alerted.
+
+#### Scenario: Excluded transactions do not count toward a budget
+- **WHEN** a budget on "Bia" is 2000000 and the month has a 500000 "Bia" transaction flagged `excludeReport` true
+- **THEN** spent stays 0 and the budget is not alerted
+
+#### Scenario: Alert fires at the threshold
+- **WHEN** the threshold is 80 percent of 2000000 and spent reaches 1600000
+- **THEN** the budget is reported as alerted
+
+#### Scenario: Under threshold stays quiet
+- **WHEN** spent is 1500000 against the same budget
+- **THEN** the budget is reported as not alerted

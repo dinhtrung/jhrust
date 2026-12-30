@@ -1,0 +1,65 @@
+## Purpose
+
+Money-holding accounts — cash, bank account, credit card, savings, e-wallet — with their balances, currency, credit-card terms, archive state and report-exclusion behaviour.
+
+## ADDED Requirements
+
+### Requirement: Wallet identity and type
+
+A wallet SHALL carry a required `name` (1–100 chars), a required `walletType` drawn from `CASH`, `BANK`, `CREDIT_CARD`, `SAVINGS`, `E_WALLET`, a required three-letter `currencyCode`, and required boolean `excludeFromReport` and `archived` flags.
+
+#### Scenario: Creating a wallet of each allowed type
+- **WHEN** a wallet is created with `walletType` `CREDIT_CARD` (or any of the five allowed values), a 1–100 char name and a three-letter currency code
+- **THEN** the wallet is stored and returned with that type, currency code and both boolean flags
+
+#### Scenario: Unknown wallet type is rejected
+- **WHEN** a wallet is created with a `walletType` outside the five allowed values
+- **THEN** the create request is rejected with a 400 validation error and no wallet is stored
+
+### Requirement: Wallet balance tracks transactions
+
+A wallet SHALL record an `initialBalance` at creation and maintain `currentBalance` equal to `initialBalance` plus the net signed sum of its transactions; creating or deleting a transaction on the wallet SHALL update `currentBalance` by that transaction's amount.
+
+#### Scenario: New wallet balance equals initial balance
+- **WHEN** a wallet is created with `initialBalance` 1000 and has no transactions
+- **THEN** `currentBalance` is 1000
+
+#### Scenario: Expense reduces the wallet balance
+- **WHEN** an expense transaction of amount −100 is recorded against a wallet with `initialBalance` 1000
+- **THEN** the wallet's `currentBalance` becomes 900
+
+#### Scenario: Deleting a transaction restores the balance
+- **WHEN** the −100 expense is deleted
+- **THEN** `currentBalance` returns to 1000
+
+### Requirement: Credit-card terms
+
+A wallet MAY carry `creditLimit` (≥ 0), `statementDay` (1–31) and `paymentDueDay` (1–31); all three SHALL be range-validated on create and update, and SHALL be interpreted only for `CREDIT_CARD` wallets.
+
+#### Scenario: Statement day out of range is rejected
+- **WHEN** a wallet is created with `statementDay` 32
+- **THEN** the request is rejected with a 400 validation error
+
+#### Scenario: Terms stored on a credit card wallet
+- **WHEN** a `CREDIT_CARD` wallet is created with `creditLimit` 50000000, `statementDay` 15 and `paymentDueDay` 25
+- **THEN** the wallet is returned with those three values
+
+### Requirement: Archived wallets keep history
+
+Archiving a wallet SHALL set `archived` true; archived wallets SHALL be excluded from default wallet listings and wallet pickers, while their transactions and historical reports remain readable.
+
+#### Scenario: Archived wallet hidden from default list
+- **WHEN** a wallet is archived and the wallet list is requested without an explicit include-archived flag
+- **THEN** the archived wallet is absent from the listing
+
+#### Scenario: Archived wallet history still readable
+- **WHEN** a transaction belongs to an archived wallet
+- **THEN** the transaction is still returned by the transaction endpoints and still counted in past-period reports
+
+### Requirement: Wallet exclusion from reports
+
+When a wallet's `excludeFromReport` is true, its transactions SHALL NOT count in income/expense report aggregates, while its ledger rows remain visible and its `currentBalance` still moves.
+
+#### Scenario: Excluded wallet omitted from report totals
+- **WHEN** a transaction of −100 is recorded on a wallet with `excludeFromReport` true
+- **THEN** the month's total expense does not include the 100 and the wallet's `currentBalance` is still reduced by 100
