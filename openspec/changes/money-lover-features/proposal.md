@@ -16,6 +16,10 @@ recurrence) is unplanable until that contract exists.
   (`ID,Note,Amount,Category,Account,Currency,Date,Event,Exclude Report`).
 - Mark the repository's purpose in `README.md`: non-profit, learning-only clone of Money
   Lover, not affiliated with Money Lover and not offered commercially.
+- Record the 2026-12-30 grill round: the owner accepted every recommendation (nine answers)
+  and the affected decisions/deltas were rebuilt — D6 rewritten (rate snapshotted on the
+  transaction), new D11–D16 (flat categories, UTC+7 month boundary, recurring evaluation
+  triggers, one budget per category, derived wallet balance, cascade user delete).
 - No code change in this MR: docs-only. Implementation tasks are listed in `tasks.md` and
   remain unticked; each capability lands as its own implementation change.
 

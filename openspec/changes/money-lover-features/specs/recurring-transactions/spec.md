@@ -43,3 +43,11 @@ Setting `active` false SHALL pause generation without deleting already materiali
 #### Scenario: Paused rule keeps past transactions
 - **WHEN** a rule that has generated two transactions is paused
 - **THEN** both transactions remain and no further transaction is created until it is reactivated
+
+### Requirement: Evaluation triggers
+
+Due rules SHALL be evaluated when the rules are listed and through an explicit trigger operation; both paths SHALL share one idempotent evaluation so a rule due on one date creates at most one transaction for that due date.
+
+#### Scenario: Two evaluations on the same day create one transaction
+- **WHEN** a due monthly rule with interval 1 and `nextRunDate` 2027-01-10 is evaluated twice on 2027-01-12
+- **THEN** exactly one transaction exists for 2027-01-10 and `nextRunDate` is 2027-02-10

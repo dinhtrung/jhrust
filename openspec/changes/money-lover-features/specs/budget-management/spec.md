@@ -55,3 +55,15 @@ Budget spent SHALL be the sum of absolute amounts of `EXPENSE` transactions in t
 #### Scenario: Under threshold stays quiet
 - **WHEN** spent is 1500000 against the same budget
 - **THEN** the budget is reported as not alerted
+
+### Requirement: One active budget per category
+
+A budget SHALL be unique per category, wallet scope (absent scope means all wallets) and period; creating or activating a second overlapping budget for the same combination SHALL be rejected with 409.
+
+#### Scenario: Duplicate monthly budget rejected
+- **WHEN** an active `MONTHLY` budget on "Bia" with no wallet scope exists and another `MONTHLY` budget on "Bia" with no wallet scope is created
+- **THEN** the server returns 409 and the second budget is not stored
+
+#### Scenario: Different wallet scope allows a second budget
+- **WHEN** a budget on "Bia" scoped to wallet A exists and a budget on "Bia" with no wallet scope is created
+- **THEN** the new budget is created

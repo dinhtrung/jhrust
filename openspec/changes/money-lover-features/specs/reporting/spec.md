@@ -55,3 +55,11 @@ Reports SHALL be selectable by calendar month and year; a request without a peri
 #### Scenario: Malformed period rejected
 - **WHEN** the period is requested as `2026-13`
 - **THEN** the request is rejected with a 400 validation error
+
+### Requirement: Month boundaries use Asia/Ho_Chi_Minh
+
+A transaction SHALL belong to the calendar month of its `transactionDate` converted to `Asia/Ho_Chi_Minh` (UTC+7), so a UTC instant late in the day can fall in the next local month.
+
+#### Scenario: Late UTC instant belongs to next local month
+- **WHEN** a transaction has `transactionDate` 2026-12-31T17:30:00Z (00:30 on 2027-01-01 in UTC+7)
+- **THEN** it is aggregated in January 2027, not December 2026

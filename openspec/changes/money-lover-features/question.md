@@ -1,84 +1,75 @@
-# Open questions — change set `money-lover-features`
+# Decided (2026-12-30) — grill round closed
 
-Questions this change set leaves open, for the owner to settle. Until one is answered the
-change set keeps the **assumption** recorded under it; the proposal, design and delta specs
-already read that way. Extracted from `design.md` and the delta specs; none introduces a claim
-that is not grounded there. A recommendation per question is given in the round posted with
-the pull request.
+Owner answer, verbatim: **"yes to all"** — every recommendation in the round posted with
+pull request #1 was accepted. Each answer is now a decision in `design.md` and a requirement
+in the delta spec named below; the earlier option is kept only where the answer overturned it.
 
-1. **Sub-category hierarchy is a Money Lover feature the model does not carry.** Money Lover
-   nests categories (e.g. "Ăn uống › Trưa"); `moneylover.jdl:37-44` defines `Category` with
-   no parent reference and `category-management` specifies a flat list.
+## 1. Sub-category hierarchy — DECIDED: flat categories
 
-   *Assumed until answered:* categories stay flat; no `parent_id`.
+`Category` has no parent reference (`moneylover.jdl:37-44`); the clone keeps categories flat.
+Money Lover's nested categories ("Ăn uống › Trưa") stay out of scope.
+Decision: D11. Requirement: `category-management` — Category identity and type.
+Option rejected: a `parent_id` self-reference.
 
-   *Would close it:* Say whether `Category` gets a self-referencing `parent_id` (ManyToOne to
-   Category) or stays flat.
+## 2. Shared wallets vs isolated accounts — DECIDED: isolated accounts
 
-2. **Do multiple users share a wallet, or is every ledger isolated?** D10 assumes isolated
-   accounts; Money Lover's family plan lets several accounts share one wallet. The model has
-   only a single `owner` reference on `Wallet` (`moneylover.jdl:84`).
+Every account owns its own wallets and transactions; no sharing between users (model has one
+`owner` reference on `Wallet`, `moneylover.jdl:84`).
+Decision: D10. Requirement: `user-access-control` — Per-user ownership isolation.
+Option rejected: a shared-wallet list / family plan (would need invite + membership model).
 
-   *Assumed until answered:* every account owns its own wallets and transactions; no sharing.
+## 3. Deleting a user — DECIDED: cascade to owned records
 
-   *Would close it:* Say whether a wallet can be shared between accounts (then invite,
-   membership and per-member permission have to be modelled).
+Deleting a user also deletes every Wallet, Category, Event, Transaction, Budget and
+RecurringTransaction owned by them; other users' records are untouched.
+Decision: D16. Requirement: `multi-user-management` — Deleting a user removes owned records.
+Earlier state: `delete_user` (`server/src/handlers/user.rs:410-422`) deleted only the user
+document, leaving owned rows with a dangling `owner_id`.
 
-3. **Deleting a user leaves their records orphaned.** `delete_user`
-   (`server/src/handlers/user.rs:410-422`) removes only the user document, while wallets and
-   transactions keep `owner_id` pointing at a vanished user. No requirement in
-   `multi-user-management` says what happens to those rows.
+## 4. Registration — DECIDED: open, activated immediately, `ROLE_USER`
 
-   *Assumed until answered:* deleting a user cascades to the records they own.
+`/api/register` is public (`server/src/main.rs:195-199`), `enableEmail` is false
+(`.yo-rc.json:22`), and the account is created already activated
+(`server/src/handlers/account.rs:300`).
+Decision: D10. Requirement: `multi-user-management` — Self-registration.
+Option rejected: admin-only or invite-based registration.
 
-   *Would close it:* Choose cascade delete, keep the records ownerless, or refuse deletion
-   while the user still owns records.
+## 5. Report month boundary timezone — DECIDED: `Asia/Ho_Chi_Minh` (UTC+7)
 
-4. **Registration is open and activated immediately.** `enableEmail` is false
-   (`.yo-rc.json:22`), `/api/register` is merged into the public routes
-   (`server/src/main.rs:195-199`) and the created user is already activated
-   (`server/src/handlers/account.rs:300`). `multi-user-management` states this as the rule.
+A transaction belongs to the calendar month of its `transactionDate` converted to UTC+7.
+Decision: D12. Requirement: `reporting` — Month boundaries use Asia/Ho_Chi_Minh.
+Option rejected (earlier assumption): UTC boundaries.
 
-   *Assumed until answered:* anyone may self-register, gets `ROLE_USER`, no email verification.
+## 6. Trigger for due recurring rules — DECIDED: on read + explicit trigger, idempotent
 
-   *Would close it:* Say whether registration should be admin-only or invite-based instead.
+The rule list read and an explicit trigger operation share one idempotent evaluation, so a
+rule due on a date creates at most one transaction for that date.
+Decision: D13. Requirement: `recurring-transactions` — Evaluation triggers.
+Option rejected: a background scheduler.
 
-5. **Which timezone decides a calendar month in reports?** Transactions store `Instant`
-   (`transactionDate` as BSON date, UTC) while `reporting` speaks of a calendar
-   month; a transaction at 00:30 UTC+7 falls in the previous month when using UTC.
+## 7. Exchange rate history — DECIDED: snapshot on the transaction at creation
 
-   *Assumed until answered:* UTC month boundaries (matching the timestamp stored).
+The transaction stores the `exchangeRate` of its `currencyCode` at creation; reports convert
+using that stored rate, so editing a currency rate no longer rewrites past reports.
+**Reverses** the earlier D6 (convert at read time with the currency's current rate).
+Decision: D6 (rewritten). Requirements: `currency-management` — Exchange rate is snapshotted
+at transaction creation; `transaction-tracking` — Transaction fields (adds `exchangeRate`).
 
-   *Would close it:* Say whether month boundaries use `Asia/Ho_Chi_Minh`.
+## 8. More than one budget per category — DECIDED: one active budget
 
-6. **What triggers a due recurring rule to materialise?** `recurring-transactions` says a due
-   rule creates a transaction "when evaluated"; the server has no scheduler in the tree.
+Unique per category, wallet scope (absent = all wallets) and period; a second overlapping
+budget is rejected with 409.
+Decision: D14. Requirement: `budget-management` — One active budget per category.
 
-   *Assumed until answered:* evaluation on read of the rules plus an explicit trigger
-   endpoint.
+## 9. Wallet `currentBalance` — DECIDED: derived on read
 
-   *Would close it:* Choose on-read, a background task, or an explicit endpoint only.
+`currentBalance` is computed on read from `initialBalance` plus the net signed sum of the
+wallet's transactions — not a stored counter maintained on every write.
+**Reverses** the earlier spec text ("maintain `currentBalance` ... creating or deleting a
+transaction SHALL update `currentBalance`").
+Decision: D15. Requirement: `wallet-management` — Wallet balance derived from transactions.
 
-7. **Editing a currency rate rewrites past reports.** D6 converts at read time using
-   `currency.exchangeRate`; a transaction stores `currencyCode` but no rate snapshot.
+## Still open
 
-   *Assumed until answered:* conversion uses the currency's current `exchangeRate`.
-
-   *Would close it:* Say whether the transaction should snapshot the rate at creation.
-
-8. **More than one budget for one category and period?** `budget-management` assumes a single
-   active budget per category (per wallet scope, per period) but neither the model nor the
-   spec forbids several.
-
-   *Assumed until answered:* one active budget per category, wallet scope and period.
-
-   *Would close it:* Say whether several budgets may overlap for the same category.
-
-9. **`currentBalance` is stored and maintained on every write.** `wallet-management` requires
-   `currentBalance` to move with each transaction create/delete; a concurrent write can lose
-   an update compared with recomputing from the ledger.
-
-   *Assumed until answered:* the stored field is maintained in the same write path.
-
-   *Would close it:* Say whether the balance should be recomputed from transactions on read
-   instead of stored.
+1. Which currency is the reporting currency and where is it configured? Assumed a single
+   configured currency (`VND`) — see `design.md` Open questions.

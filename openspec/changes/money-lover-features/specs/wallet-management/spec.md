@@ -16,9 +16,9 @@ A wallet SHALL carry a required `name` (1–100 chars), a required `walletType` 
 - **WHEN** a wallet is created with a `walletType` outside the five allowed values
 - **THEN** the create request is rejected with a 400 validation error and no wallet is stored
 
-### Requirement: Wallet balance tracks transactions
+### Requirement: Wallet balance derived from transactions
 
-A wallet SHALL record an `initialBalance` at creation and maintain `currentBalance` equal to `initialBalance` plus the net signed sum of its transactions; creating or deleting a transaction on the wallet SHALL update `currentBalance` by that transaction's amount.
+A wallet SHALL record an `initialBalance` at creation; `currentBalance` SHALL be computed on read from `initialBalance` plus the net signed sum of the wallet's transactions, never kept as a stored counter, so creating, updating or deleting a transaction changes the balance without writing the wallet.
 
 #### Scenario: New wallet balance equals initial balance
 - **WHEN** a wallet is created with `initialBalance` 1000 and has no transactions
@@ -26,11 +26,15 @@ A wallet SHALL record an `initialBalance` at creation and maintain `currentBalan
 
 #### Scenario: Expense reduces the wallet balance
 - **WHEN** an expense transaction of amount −100 is recorded against a wallet with `initialBalance` 1000
-- **THEN** the wallet's `currentBalance` becomes 900
+- **THEN** the wallet's `currentBalance` reads 900
 
 #### Scenario: Deleting a transaction restores the balance
 - **WHEN** the −100 expense is deleted
-- **THEN** `currentBalance` returns to 1000
+- **THEN** `currentBalance` reads 1000 again
+
+#### Scenario: Concurrent writes do not lose a balance movement
+- **WHEN** two transactions of −50 and −25 for the same wallet are saved concurrently
+- **THEN** `currentBalance` reads 925
 
 ### Requirement: Credit-card terms
 

@@ -99,3 +99,15 @@ Multiple user accounts: self-registration, sign-in session lifetime, own-profile
 #### Scenario: Directory is paginated
 - **WHEN** more than 20 users exist and page 0 size 20 is requested
 - **THEN** 20 rows are returned and `X-Total-Count` is the full user count
+
+### Requirement: Deleting a user removes owned records
+
+Deleting a user SHALL also delete every Wallet, Category, Event, Transaction, Budget and RecurringTransaction owned by that user, leaving other users' records untouched.
+
+#### Scenario: Owned records cascade with the user
+- **WHEN** an admin deletes user `bob` who owns one wallet and two transactions
+- **THEN** the wallet and both transactions are gone
+
+#### Scenario: Other users' records survive
+- **WHEN** user `alice` owns a wallet and `bob` is deleted
+- **THEN** `alice`'s wallet is unchanged

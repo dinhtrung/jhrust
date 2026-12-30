@@ -24,14 +24,18 @@ A currency SHALL carry a required 3-letter uppercase `code` (unique), a required
 - **WHEN** a currency is created with an `exchangeRate` below 0
 - **THEN** the request is rejected with a 400 validation error
 
-### Requirement: Exchange-rate conversion in reports
+### Requirement: Exchange rate is snapshotted at transaction creation
 
-When an amount is aggregated into a report currency different from its own `currencyCode`, the aggregate SHALL convert it using the currency's `exchangeRate`; amounts already in the report currency SHALL be used as-is.
+A transaction SHALL store the `exchangeRate` of its `currencyCode` at creation; report aggregation SHALL convert using that stored rate and never the currency's current rate, so editing a currency never rewrites past reports.
 
-#### Scenario: Foreign-currency amount converted
-- **WHEN** a 100 USD transaction (exchangeRate 25000 against VND) is aggregated into a VND report
-- **THEN** the report counts 2500000 VND for that transaction
+#### Scenario: Transaction takes the current rate at creation
+- **WHEN** a 100 USD transaction is created while USD has `exchangeRate` 25000 against VND
+- **THEN** the transaction stores `exchangeRate` 25000 and a VND report counts 2500000 for it
+
+#### Scenario: Later rate change leaves past reports untouched
+- **WHEN** USD's `exchangeRate` is later changed to 26000
+- **THEN** the earlier transaction still converts at 25000 in its month's report
 
 #### Scenario: Same-currency amount unchanged
-- **WHEN** a VND transaction is aggregated into a VND report
+- **WHEN** a VND transaction (rate 1) is aggregated into a VND report
 - **THEN** its amount is used without conversion

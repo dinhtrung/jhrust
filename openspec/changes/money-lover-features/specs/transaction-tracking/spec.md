@@ -6,7 +6,7 @@ The transaction ledger: entries with signed amounts, type, date, optional links 
 
 ### Requirement: Transaction fields
 
-A transaction SHALL carry a required signed `amount`, a required `transactionDate`, a required `transactionType` in `EXPENSE`, `INCOME`, `TRANSFER`, a required boolean `excludeReport`, an optional `note`, an optional three-letter `currencyCode`, an optional `transferGroupId` (max 36 chars), and optional references to a category, wallet, event and owner.
+A transaction SHALL carry a required signed `amount`, a required `transactionDate`, a required `transactionType` in `EXPENSE`, `INCOME`, `TRANSFER`, a required boolean `excludeReport`, an optional `note`, an optional three-letter `currencyCode`, an optional `exchangeRate` snapshotted at creation, an optional `transferGroupId` (max 36 chars), and optional references to a category, wallet, event and owner.
 
 #### Scenario: Minimal expense transaction
 - **WHEN** a transaction is created with `amount` −50000, `transactionDate` now, `transactionType` `EXPENSE` and `excludeReport` false

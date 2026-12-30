@@ -9,7 +9,7 @@ Unbuilt plan; tick each task with the evidence named.
 
 ## 2. Wallet lifecycle (`wallet-management`)
 
-- [ ] 2.1 Derive `currentBalance` from `initialBalance` plus the wallet's transactions on create, update and delete — Evidence: test `wallet_balance_tracks_transactions` (initial 1000, expense −100 → 900, delete → 1000).
+- [ ] 2.1 Compute `currentBalance` on read from `initialBalance` plus the net signed sum of the wallet's transactions (derived, not a stored counter; index `transactions.wallet_id`) — Evidence: tests `wallet_balance_derived_from_transactions` (initial 1000, expense −100 → 900, delete → 1000) and `concurrent_writes_both_reflected` (−50 and −25 → 925).
 - [ ] 2.2 Hide archived wallets from the default listing (`archived=false` filter) while keeping history readable — Evidence: test `archived_wallet_hidden_from_default_list`.
 - [ ] 2.3 Exclude wallet `excludeFromReport=true` transactions from report aggregates, keeping balances moving — Evidence: test `excluded_wallet_omitted_from_report_totals`.
 
@@ -29,6 +29,7 @@ Unbuilt plan; tick each task with the evidence named.
 
 - [ ] 5.1 Validate `CUSTOM` requires `endDate >= startDate`; derive other periods from `startDate` — Evidence: `cargo test custom_budget_requires_end_date`.
 - [ ] 5.2 Implement budget progress (expense sum in category/wallet for the active period, skipping excluded rows and transfer legs) and the `alertThresholdPercent` alert flag — Evidence: `cargo test budget_alert_fires_at_threshold`.
+- [ ] 5.3 Reject a second overlapping active budget for the same (category, wallet scope, period) with 409; allow a different wallet scope — Evidence: `cargo test duplicate_budget_rejected_409` and `cargo test budget_other_wallet_scope_allowed`.
 
 ## 6. Events (`event-tracking`)
 
@@ -41,11 +42,13 @@ Unbuilt plan; tick each task with the evidence named.
 - [ ] 7.1 Validate `intervalCount >= 1`, required category and wallet — Evidence: `cargo test recurring_interval_minimum`.
 - [ ] 7.2 Materialise a due active rule into one transaction dated `nextRunDate` and advance `nextRunDate` by `intervalCount × frequency` once (idempotent on same-day re-run) — Evidence: `cargo test due_rule_creates_one_transaction_and_advances`.
 - [ ] 7.3 Paused rule (`active=false`) generates nothing and keeps past transactions — Evidence: `cargo test paused_rule_does_not_generate`.
+- [ ] 7.4 Wire the two evaluation triggers (rule list read + explicit trigger operation) through one idempotent evaluation — Evidence: `cargo test two_evaluations_same_day_create_one_transaction`.
 
 ## 8. Currencies (`currency-management`)
 
 - [ ] 8.1 Enforce unique 3-letter uppercase code and `exchangeRate >= 0`, `decimalPlaces` 0–4 — Evidence: `cargo test duplicate_currency_code_rejected`.
-- [ ] 8.2 Convert foreign-currency amounts into the reporting currency using `exchangeRate` — Evidence: `cargo test report_converts_using_exchange_rate`.
+- [ ] 8.2 Add an optional `exchangeRate` field to `Transaction` (JDL + regenerate/migration) and stamp it server-side at creation from the currency's `exchangeRate`, ignoring any client value — Evidence: `cargo test transaction_snapshots_exchange_rate`.
+- [ ] 8.3 Convert report aggregates using the transaction's stored `exchangeRate`; a later currency-rate edit leaves past reports unchanged — Evidence: `cargo test rate_change_leaves_past_reports_unchanged`.
 
 ## 9. Reporting (`reporting`)
 
@@ -53,6 +56,7 @@ Unbuilt plan; tick each task with the evidence named.
 - [ ] 9.2 Add category breakdown with total, count and average, ordered by total descending — Evidence: `cargo test category_breakdown_total_count_average`.
 - [ ] 9.3 Add the excluded section with inflow and outflow totals — Evidence: `cargo test excluded_section_totals`.
 - [ ] 9.4 Validate the `YYYY-MM` period; default to current month — Evidence: `cargo test malformed_period_rejected`.
+- [ ] 9.5 Group transactions into months using `Asia/Ho_Chi_Minh` (UTC+7) — Evidence: `cargo test late_utc_instant_lands_in_next_local_month` (2026-12-31T17:30:00Z → January 2027).
 
 ## 10. CSV exchange (`transaction-import-export`)
 
@@ -77,3 +81,4 @@ Unbuilt plan; tick each task with the evidence named.
 - [ ] 12.5 Verify `/api/admin/users` CRUD requires `ROLE_ADMIN` and a deleted user can no longer authenticate — Evidence: `cargo test admin_delete_user_removes_login`.
 - [ ] 12.6 Verify `/api/authorities` catalogue starts with `ROLE_USER` and `ROLE_ADMIN` and authority assignment changes a user's access — Evidence: `cargo test authority_assignment_grants_access`.
 - [ ] 12.7 Verify `/api/users` never returns a password hash and is paginated with `X-Total-Count` — Evidence: `cargo test user_directory_has_no_credential_field`.
+- [ ] 12.8 Cascade user deletion to owned Wallet/Category/Event/Transaction/Budget/RecurringTransaction rows, leaving other users' rows untouched — Evidence: `cargo test delete_user_cascades_owned_records` and `cargo test delete_user_keeps_other_users_records`.
