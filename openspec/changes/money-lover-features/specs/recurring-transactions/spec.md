@@ -22,11 +22,15 @@ A recurring rule SHALL carry a required `name` (1–120 chars), a required signe
 
 ### Requirement: Due rule materialises a transaction
 
-When an `active` rule's `nextRunDate` is on or before today, the rule SHALL create one transaction dated `nextRunDate` using the rule's amount (negative amount → `EXPENSE`, positive → `INCOME`), category and wallet, with `excludeReport` false, and SHALL advance `nextRunDate` by `intervalCount` times the frequency.
+Evaluation SHALL use today's date in `Asia/Ho_Chi_Minh`. While an active rule's `nextRunDate` is on or before today, evaluation SHALL create one transaction dated `nextRunDate` (negative amount → `EXPENSE`, positive → `INCOME`, `excludeReport` false) and advance `nextRunDate` by `intervalCount` times the frequency, repeating until it is after today. A paused rule produces nothing.
 
 #### Scenario: Due monthly rule creates one transaction and advances
 - **WHEN** an active monthly rule with interval 1 and `nextRunDate` 2027-01-10 is evaluated on 2027-01-12
 - **THEN** one transaction dated 2027-01-10 is created and `nextRunDate` becomes 2027-02-10
+
+#### Scenario: Late evaluation catches up each missed due date
+- **WHEN** an active monthly rule with interval 1 and `nextRunDate` 2027-01-10 is evaluated on 2027-03-15
+- **THEN** transactions dated 2027-01-10, 2027-02-10 and 2027-03-10 are created and `nextRunDate` becomes 2027-04-10
 
 #### Scenario: Rule not yet due does nothing
 - **WHEN** an active rule has `nextRunDate` 2027-02-10 and is evaluated on 2027-01-12
@@ -46,7 +50,7 @@ Setting `active` false SHALL pause generation without deleting already materiali
 
 ### Requirement: Evaluation triggers
 
-Due rules SHALL be evaluated when the rules are listed and through an explicit trigger operation; both paths SHALL share one idempotent evaluation so a rule due on one date creates at most one transaction for that due date.
+Due rules SHALL be evaluated when the rules are listed and through the explicit trigger `POST /api/recurring-transactions/evaluate`; both paths SHALL share one idempotent evaluation so a rule due on one date creates at most one transaction for that due date.
 
 #### Scenario: Two evaluations on the same day create one transaction
 - **WHEN** a due monthly rule with interval 1 and `nextRunDate` 2027-01-10 is evaluated twice on 2027-01-12

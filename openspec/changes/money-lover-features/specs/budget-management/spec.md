@@ -30,7 +30,7 @@ A budget SHALL bind to exactly one category and SHALL NOT aggregate several cate
 
 ### Requirement: Budget period bounds
 
-For `CUSTOM` budgets `endDate` SHALL be required and SHALL be on or after `startDate`; for the other periods the active range SHALL be derived from `startDate` (one day for `WEEKLY`, one month for `MONTHLY`, one year for `YEARLY`).
+For `CUSTOM` budgets `endDate` SHALL be required and SHALL be on or after `startDate`; for the other periods the active range SHALL be derived from `startDate` (one week for `WEEKLY`, one month for `MONTHLY`, one year for `YEARLY`).
 
 #### Scenario: Custom budget without end date rejected
 - **WHEN** a budget is created with `budgetPeriod` `CUSTOM` and no `endDate`
@@ -42,7 +42,7 @@ For `CUSTOM` budgets `endDate` SHALL be required and SHALL be on or after `start
 
 ### Requirement: Budget progress and alert threshold
 
-Budget spent SHALL be the sum of absolute amounts of `EXPENSE` transactions in the budget's category (and wallet when set) dated within the active period, excluding `excludeReport` true rows and transfer legs; when spent reaches `alertThresholdPercent` of `amount` while `notifyEnabled` is true the budget SHALL be reported as alerted.
+Budget spent SHALL be the sum of absolute amounts of `EXPENSE` transactions in the budget's category (and wallet when set) dated within the active period, excluding `excludeReport` true rows, transfer legs and transactions on wallets with `excludeFromReport` true, with each amount converted to the base reporting currency using the transaction's stored `exchangeRate`; when spent reaches `alertThresholdPercent` of `amount` while `notifyEnabled` is true the budget SHALL be reported as alerted.
 
 #### Scenario: Excluded transactions do not count toward a budget
 - **WHEN** a budget on "Bia" is 2000000 and the month has a 500000 "Bia" transaction flagged `excludeReport` true
@@ -58,12 +58,16 @@ Budget spent SHALL be the sum of absolute amounts of `EXPENSE` transactions in t
 
 ### Requirement: One active budget per category
 
-A budget SHALL be unique per category, wallet scope (absent scope means all wallets) and period; creating or activating a second overlapping budget for the same combination SHALL be rejected with 409.
+A budget's active range SHALL start at `startDate` and end at `endDate` inclusive for `CUSTOM`, or at the day before the next derived start otherwise. A budget SHALL be unique per category, wallet scope (absent = all wallets) and `budgetPeriod` over its active range: an overlapping second budget SHALL be rejected with 409; a non-overlapping successor SHALL be allowed.
 
 #### Scenario: Duplicate monthly budget rejected
-- **WHEN** an active `MONTHLY` budget on "Bia" with no wallet scope exists and another `MONTHLY` budget on "Bia" with no wallet scope is created
+- **WHEN** a `MONTHLY` budget on "Bia" with no wallet scope starts 2027-01-01 and another `MONTHLY` budget on "Bia" with no wallet scope starts 2027-01-15
 - **THEN** the server returns 409 and the second budget is not stored
 
 #### Scenario: Different wallet scope allows a second budget
 - **WHEN** a budget on "Bia" scoped to wallet A exists and a budget on "Bia" with no wallet scope is created
+- **THEN** the new budget is created
+
+#### Scenario: Next period budget allowed
+- **WHEN** a `MONTHLY` budget on "Bia" starts 2027-01-01 and a new `MONTHLY` budget on "Bia" starts 2027-02-01
 - **THEN** the new budget is created

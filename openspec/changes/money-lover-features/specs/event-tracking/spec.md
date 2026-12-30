@@ -22,7 +22,7 @@ An event SHALL carry a required `name` (1–120 chars), optional `startDate` and
 
 ### Requirement: Event totals
 
-The total of an event SHALL be the signed sum of its linked transactions that are not `excludeReport` true and not `TRANSFER` legs; the event detail SHALL expose that total and the number of contributing transactions.
+The total of an event SHALL be the signed sum, converted to the base reporting currency using each transaction's stored `exchangeRate`, of its linked transactions that are not `excludeReport` true, not `TRANSFER` legs and not on wallets with `excludeFromReport` true; the event detail SHALL expose that total and the number of contributing transactions.
 
 #### Scenario: Event total excludes flagged rows
 - **WHEN** an event links a −100000 expense and a −20000 expense flagged `excludeReport` true

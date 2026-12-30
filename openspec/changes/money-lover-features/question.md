@@ -69,7 +69,89 @@ wallet's transactions — not a stored counter maintained on every write.
 transaction SHALL update `currentBalance`").
 Decision: D15. Requirement: `wallet-management` — Wallet balance derived from transactions.
 
+# Follow-up contract round (2026-12-30)
+
+After review of pull request #1, the owner accepted the advisor's recommendations closing the
+contract gaps that blocked implementation. Each item is a decision in `design.md` and a
+requirement in the delta spec named below.
+
+## 10. Reporting currency — DECIDED: one configured base currency
+
+One base reporting currency from server config `REPORTING_CURRENCY` (default `VND`);
+`Currency.exchangeRate` is base units per one unit of that currency, so the base rate is 1;
+a transaction without `currencyCode` inherits its wallet's currency and a missing currency
+record is rejected 400. Reports, budgets and event totals convert with the transaction's
+stored rate.
+Decision: D17. Requirements: `currency-management` — Base reporting currency; Exchange rate
+is snapshotted at transaction creation; Transaction currency resolution; `reporting` —
+Monthly income and expense summary.
+
+## 11. CSV row identity and type — DECIDED: `externalId` and sign-inferred type
+
+`Transaction` gains an optional `externalId` (max 64, unique per owner) holding the Money
+Lover CSV `ID`; export emits `externalId` or the hex `_id`; import skips rows whose `ID` the
+caller already owns and resolves `Category`/`Account`/`Event` only among the caller's own
+records. Import derives `transactionType` from the amount sign.
+Decision: D18. Requirement: `transaction-import-export` — CSV export format; CSV import name
+resolution; CSV import is idempotent by ID.
+Option rejected: keying idempotency on the Mongo `_id`.
+
+## 12. Budget period and uniqueness — DECIDED: WEEKLY is one week; overlap range
+
+Corrected the `WEEKLY` active range from "one day" to one week. Uniqueness is per category,
+wallet scope and `budgetPeriod` over overlapping active date ranges (409); non-overlapping
+successor budgets are allowed. `Budget` has no activation state.
+Decision: D19. Requirement: `budget-management` — Budget period bounds; One active budget per
+category.
+Option rejected: unique per combination forever.
+
+## 13. Recurring catch-up and "today" — DECIDED: catch up in `Asia/Ho_Chi_Minh`
+
+Evaluation compares `nextRunDate` to today in UTC+7 and repeats while due, creating one
+transaction per missed due date and advancing `nextRunDate` each time.
+Decision: D20. Requirement: `recurring-transactions` — Due rule materialises a transaction.
+Option rejected: advancing once per evaluation and dropping missed periods.
+
+## 14. Routes for new operations — DECIDED: five named routes
+
+`GET /api/reports/monthly?period=YYYY-MM`, `GET /api/transactions/export`,
+`POST /api/transactions/import`, `POST /api/transactions/transfer`,
+`POST /api/recurring-transactions/evaluate`.
+Decision: D21. Requirements: `reporting` — Report period selection; `transaction-tracking` —
+Transfer legs are paired; `transaction-import-export` — CSV export format;
+`recurring-transactions` — Evaluation triggers.
+
+## 15. Archive filter — DECIDED: `includeArchived=true`
+
+`GET /api/wallets` and `GET /api/categories` hide archived rows by default and include them
+with `includeArchived=true`.
+Decision: D22. Requirements: `wallet-management` — Archived wallets keep history;
+`category-management` — Archived categories keep history.
+
+## 16. Currency writes — DECIDED: `ROLE_ADMIN`; duplicate code 409
+
+Reading currencies stays `ROLE_USER`; creating, updating or deleting a currency requires
+`ROLE_ADMIN`. A duplicate `code` returns 409.
+Decision: D23. Requirements: `currency-management` — Currency catalogue writes require an
+administrator; `user-access-control` — Role-gated entity endpoints.
+
+## 17. Wallet initial balance — DECIDED: negative allowed; credit-card terms informational
+
+`initialBalance` accepts any number so credit-card or overdrawn wallets can start with debt;
+`creditLimit`, `statementDay`, `paymentDueDay` are validated and stored only.
+Decision: D24. Requirement: `wallet-management` — Wallet balance derived from transactions;
+Credit-card terms.
+
+## 18. Residual calls — DECIDED
+
+`TRANSFER` categories stay allowed but transactions link only `EXPENSE`/`INCOME` categories
+(D25, `category-management` — Category identity and type). Deleting a user stops new sign-in
+while issued tokens stay valid until expiry (D26, `user-access-control` — JWT
+authentication; `multi-user-management` — Deleting a user removes owned records).
+
 ## Still open
 
-1. Which currency is the reporting currency and where is it configured? Assumed a single
-   configured currency (`VND`) — see `design.md` Open questions.
+1. Transfer rows in a real Money Lover CSV export — needs one sanitized sample row; until
+   then transfer legs export with empty `Category` and import treats rows by sign only
+   (`design.md` Open questions 2).
+2. React client UI scope — this change set is API-only (`design.md` Open questions 3).

@@ -6,11 +6,15 @@ Read-only summaries over the ledger: monthly income and expense totals, category
 
 ### Requirement: Monthly income and expense summary
 
-For a calendar month the report SHALL return total income as the sum of positive non-excluded, non-transfer transactions, total expense as the absolute sum of negative non-excluded, non-transfer transactions, and net cash flow as income minus expense.
+For a calendar month the report SHALL return total income as the sum of positive non-excluded, non-transfer transactions, total expense as the absolute sum of negative non-excluded, non-transfer transactions, and net cash flow as income minus expense. Amounts SHALL be expressed in the base reporting currency (see `currency-management`), each transaction converted with its stored `exchangeRate`.
 
 #### Scenario: Simple month totals
 - **WHEN** a month contains +2000000 income and −1500000 expense (all included, none transfer)
 - **THEN** the report returns income 2000000, expense 1500000 and net 500000
+
+#### Scenario: Cross-currency totals convert at the stored rate
+- **WHEN** a month has a −100 USD expense with stored `exchangeRate` 25000 and a −50000 VND expense
+- **THEN** total expense is 2550000 in the base currency
 
 #### Scenario: Excluded transactions omitted
 - **WHEN** the month also contains a +10000000 loan flagged `excludeReport` true
@@ -26,7 +30,7 @@ For a calendar month the report SHALL return total income as the sum of positive
 
 ### Requirement: Category breakdown
 
-The report SHALL break a period's spending down by category with, per category, the total amount, the number of transactions and the average per transaction, ordered by total amount descending; only `EXPENSE` transactions included in the report contribute.
+The report SHALL break a period's spending down by category with, per category, the total amount, the number of transactions and the average per transaction, ordered by total amount descending; only `EXPENSE` transactions included in the report contribute, each converted with its stored `exchangeRate` into the base reporting currency.
 
 #### Scenario: Breakdown includes count and average
 - **WHEN** "Bia" has three expenses of −200000, −300000 and −500000
@@ -38,7 +42,7 @@ The report SHALL break a period's spending down by category with, per category, 
 
 ### Requirement: Excluded section
 
-The report SHALL return report-excluded transactions (`excludeReport` true) in their own section with total inflow and total outflow, and they SHALL NOT appear in the income, expense or category totals.
+The report SHALL return report-excluded transactions (`excludeReport` true) in their own section with total inflow and total outflow converted with each transaction's stored `exchangeRate`, and they SHALL NOT appear in the income, expense or category totals.
 
 #### Scenario: Loan inflow and repayment outflow
 - **WHEN** a month has a +10000000 loan and a −2000000 repayment both flagged `excludeReport` true
@@ -46,11 +50,11 @@ The report SHALL return report-excluded transactions (`excludeReport` true) in t
 
 ### Requirement: Report period selection
 
-Reports SHALL be selectable by calendar month and year; a request without a period SHALL default to the current calendar month; a malformed period SHALL be rejected with 400.
+Reports SHALL be served by `GET /api/reports/monthly`. The optional `period` query parameter SHALL be `YYYY-MM`; a request without a period SHALL default to the current calendar month in `Asia/Ho_Chi_Minh`; a malformed period SHALL be rejected with 400.
 
 #### Scenario: Explicit month returned
-- **WHEN** the report is requested for 2026-12
-- **THEN** only transactions dated in December 2026 are aggregated
+- **WHEN** `GET /api/reports/monthly?period=2026-12` is requested
+- **THEN** only transactions dated in December 2026 (Asia/Ho_Chi_Minh) are aggregated
 
 #### Scenario: Malformed period rejected
 - **WHEN** the period is requested as `2026-13`

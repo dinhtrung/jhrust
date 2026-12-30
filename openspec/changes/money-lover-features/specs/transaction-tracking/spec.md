@@ -6,7 +6,7 @@ The transaction ledger: entries with signed amounts, type, date, optional links 
 
 ### Requirement: Transaction fields
 
-A transaction SHALL carry a required signed `amount`, a required `transactionDate`, a required `transactionType` in `EXPENSE`, `INCOME`, `TRANSFER`, a required boolean `excludeReport`, an optional `note`, an optional three-letter `currencyCode`, an optional `exchangeRate` snapshotted at creation, an optional `transferGroupId` (max 36 chars), and optional references to a category, wallet, event and owner.
+A transaction SHALL carry required signed `amount`, `transactionDate`, `transactionType` (`EXPENSE`/`INCOME`/`TRANSFER`) and `excludeReport`; optional `note`, `currencyCode` (absent → the wallet's), server-snapshotted `exchangeRate`, `externalId` (max 64, unique per owner, the Money Lover CSV `ID`), `transferGroupId` (max 36), and references to category, wallet, event and owner.
 
 #### Scenario: Minimal expense transaction
 - **WHEN** a transaction is created with `amount` −50000, `transactionDate` now, `transactionType` `EXPENSE` and `excludeReport` false
@@ -18,7 +18,7 @@ A transaction SHALL carry a required signed `amount`, a required `transactionDat
 
 ### Requirement: Signed amount convention
 
-`amount` SHALL be negative when money leaves the wallet and positive when money enters it; `transactionType` `EXPENSE` SHALL have `amount < 0` and `INCOME` SHALL have `amount > 0`; the export format uses the same sign convention as the Money Lover CSV.
+`amount` SHALL be negative when money leaves the wallet and positive when money enters it; `amount` SHALL NOT be 0; `transactionType` `EXPENSE` SHALL have `amount < 0` and `INCOME` SHALL have `amount > 0`; the export format uses the same sign convention as the Money Lover CSV.
 
 #### Scenario: Expense stored negative and income positive
 - **WHEN** an `EXPENSE` of 50000 and an `INCOME` of 200000 are recorded
@@ -28,9 +28,13 @@ A transaction SHALL carry a required signed `amount`, a required `transactionDat
 - **WHEN** a transaction is submitted as `EXPENSE` with a positive amount, or as `INCOME` with a negative amount
 - **THEN** the request is rejected with a 400 validation error
 
+#### Scenario: Zero amount rejected
+- **WHEN** a transaction is submitted with `amount` 0
+- **THEN** the request is rejected with a 400 validation error
+
 ### Requirement: Transfer legs are paired
 
-An internal transfer SHALL be stored as two transactions sharing one `transferGroupId`: a negative leg on the source wallet and a positive leg on the destination wallet; transfer legs SHALL NOT count as income or expense in reports.
+An internal transfer SHALL be created through `POST /api/transactions/transfer` with `fromWalletId`, `toWalletId`, a positive `amount`, `transactionDate` and optional `note` and `excludeReport`, and SHALL be stored as two transactions sharing one `transferGroupId`: a negative leg on the source wallet and a positive leg on the destination wallet; transfer legs SHALL NOT count as income or expense in reports.
 
 #### Scenario: Transfer produces two legs with one group id
 - **WHEN** a transfer of 500000 from wallet A to wallet B is recorded

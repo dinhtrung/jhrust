@@ -6,7 +6,7 @@ Expense and income categories that transactions are classified under, with icon,
 
 ### Requirement: Category identity and type
 
-A category SHALL carry a required `name` (1–100 chars), a required `categoryType` in `EXPENSE`, `INCOME`, `TRANSFER`, an optional `icon` (max 60), an optional `color` (max 20), an optional `sortOrder` integer, and a required boolean `archived`.
+A category SHALL carry a required `name` (1–100 chars), a required `categoryType` in `EXPENSE`, `INCOME`, `TRANSFER`, an optional `icon` (max 60), an optional `color` (max 20), an optional `sortOrder` integer, and a required boolean `archived`. `TRANSFER` is accepted for Money Lover compatibility, but transactions may link only `EXPENSE` and `INCOME` categories (see Category type matches transaction type).
 
 #### Scenario: Expense category created
 - **WHEN** a category is created with name "Bia", `categoryType` `EXPENSE`, color and icon
@@ -34,11 +34,15 @@ A transaction SHALL only reference a category whose `categoryType` matches its `
 
 ### Requirement: Archived categories keep history
 
-Archiving SHALL set `archived` true; archived categories SHALL be hidden from selection listings while transactions that reference them remain readable and keep their category label in reports.
+Archiving SHALL set `archived` true; archived categories SHALL be hidden from selection listings unless `includeArchived=true` is passed to `GET /api/categories`, while transactions that reference them remain readable and keep their category label in reports.
 
 #### Scenario: Archived category hidden from picker
-- **WHEN** a category is archived and categories are listed for selection
+- **WHEN** a category is archived and `GET /api/categories` is called without `includeArchived=true`
 - **THEN** the archived category is absent from the default listing
+
+#### Scenario: Archived category listed on request
+- **WHEN** a category is archived and `GET /api/categories?includeArchived=true` is called
+- **THEN** the archived category is present in the listing
 
 #### Scenario: Existing transactions still show the archived category
 - **WHEN** a transaction references an archived category

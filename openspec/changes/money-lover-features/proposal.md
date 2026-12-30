@@ -20,6 +20,12 @@ recurrence) is unplanable until that contract exists.
   and the affected decisions/deltas were rebuilt — D6 rewritten (rate snapshotted on the
   transaction), new D11–D16 (flat categories, UTC+7 month boundary, recurring evaluation
   triggers, one budget per category, derived wallet balance, cascade user delete).
+- Close the contract gaps found in review with a follow-up round (D17–D26): one base reporting
+  currency and rate direction; `Transaction.externalId` for CSV identity and sign-inferred
+  import type; overlapping-range budget uniqueness (`WEEKLY` = one week); recurring catch-up
+  in UTC+7; named routes for reports, export/import, transfers and the recurring trigger;
+  `includeArchived=true` listing filter; admin-only currency writes; negative wallet initial
+  balance; TRANSFER categories kept but unlinkable; token lifetime after user deletion.
 - No code change in this MR: docs-only. Implementation tasks are listed in `tasks.md` and
   remain unticked; each capability lands as its own implementation change.
 
@@ -49,6 +55,11 @@ recurrence) is unplanable until that contract exists.
 - Debt / loan ledger module, savings goals, shared/family wallets, cloud multi-device sync,
   bank-statement sync, receipt attachments, PIN/biometric lock, push notifications, native
   mobile apps — none modelled in `moneylover.jdl`, all outside the web clone's first contract.
+- React client UI — this change set is API-contract only; UI requirements wait for a separate
+  delta spec once the API is implemented.
+- CSV re-import of transfer legs — the nine-column export has no type column; transfer legs
+  export with empty `Category` and import treats rows by amount sign until a real Money Lover
+  export sample defines transfer encoding (`design.md` Open question 2).
 
 ## Capabilities
 

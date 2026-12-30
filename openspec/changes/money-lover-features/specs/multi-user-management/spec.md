@@ -102,7 +102,7 @@ Multiple user accounts: self-registration, sign-in session lifetime, own-profile
 
 ### Requirement: Deleting a user removes owned records
 
-Deleting a user SHALL also delete every Wallet, Category, Event, Transaction, Budget and RecurringTransaction owned by that user, leaving other users' records untouched.
+Deleting a user SHALL also delete every Wallet, Category, Event, Transaction, Budget and RecurringTransaction owned by that user, leaving other users' records untouched. A deleted login SHALL fail future authentication; tokens issued before deletion remain valid until their expiry.
 
 #### Scenario: Owned records cascade with the user
 - **WHEN** an admin deletes user `bob` who owns one wallet and two transactions

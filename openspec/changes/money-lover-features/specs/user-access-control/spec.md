@@ -6,7 +6,7 @@ Who may call the API: JWT login, role-gated entity endpoints, per-user ownership
 
 ### Requirement: JWT authentication
 
-`POST /api/authenticate` SHALL exchange valid username and password for a signed JWT token; protected endpoints SHALL require `Authorization: Bearer <token>`; a missing, malformed or expired token SHALL receive 401 and invalid credentials SHALL receive 401.
+`POST /api/authenticate` SHALL exchange valid username and password for a signed JWT token; protected endpoints SHALL require `Authorization: Bearer <token>`; a missing, malformed or expired token SHALL receive 401 and invalid credentials SHALL receive 401. Deleting a user SHALL prevent future sign-in; tokens issued before deletion remain valid until their expiry (no revocation list).
 
 #### Scenario: Valid login returns a usable token
 - **WHEN** a registered user posts correct credentials to `/api/authenticate`
@@ -22,10 +22,14 @@ Who may call the API: JWT login, role-gated entity endpoints, per-user ownership
 
 ### Requirement: Role-gated entity endpoints
 
-Entity endpoints under `/api` SHALL require `ROLE_USER`; user administration endpoints under `/api/admin/users` SHALL require `ROLE_ADMIN`; an authenticated caller lacking the required role SHALL receive 403.
+Entity endpoints under `/api` SHALL require `ROLE_USER`; user administration endpoints under `/api/admin/users` SHALL require `ROLE_ADMIN`; writes to `/api/currencies` (`POST`, `PUT`, `DELETE`) SHALL require `ROLE_ADMIN`; an authenticated caller lacking the required role SHALL receive 403.
 
 #### Scenario: User without admin role blocked from admin routes
 - **WHEN** a caller holding only `ROLE_USER` calls `/api/admin/users`
+- **THEN** the server responds 403
+
+#### Scenario: User without admin role cannot edit currencies
+- **WHEN** a caller holding only `ROLE_USER` creates, updates or deletes a currency
 - **THEN** the server responds 403
 
 ### Requirement: Per-user ownership isolation

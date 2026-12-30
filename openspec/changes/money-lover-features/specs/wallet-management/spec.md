@@ -18,11 +18,15 @@ A wallet SHALL carry a required `name` (1–100 chars), a required `walletType` 
 
 ### Requirement: Wallet balance derived from transactions
 
-A wallet SHALL record an `initialBalance` at creation; `currentBalance` SHALL be computed on read from `initialBalance` plus the net signed sum of the wallet's transactions, never kept as a stored counter, so creating, updating or deleting a transaction changes the balance without writing the wallet.
+A wallet SHALL record an `initialBalance` at creation (any number; negative allowed for credit-card or overdrawn accounts); `currentBalance` SHALL be computed on read from `initialBalance` plus the net signed sum of the wallet's transactions, never kept as a stored counter, so creating, updating or deleting a transaction changes the balance without writing the wallet.
 
 #### Scenario: New wallet balance equals initial balance
 - **WHEN** a wallet is created with `initialBalance` 1000 and has no transactions
 - **THEN** `currentBalance` is 1000
+
+#### Scenario: Negative initial balance allowed
+- **WHEN** a credit-card wallet is created with `initialBalance` −500000
+- **THEN** it is stored and `currentBalance` reads −500000
 
 #### Scenario: Expense reduces the wallet balance
 - **WHEN** an expense transaction of amount −100 is recorded against a wallet with `initialBalance` 1000
@@ -38,7 +42,7 @@ A wallet SHALL record an `initialBalance` at creation; `currentBalance` SHALL be
 
 ### Requirement: Credit-card terms
 
-A wallet MAY carry `creditLimit` (≥ 0), `statementDay` (1–31) and `paymentDueDay` (1–31); all three SHALL be range-validated on create and update, and SHALL be interpreted only for `CREDIT_CARD` wallets.
+A wallet MAY carry `creditLimit` (≥ 0), `statementDay` (1–31) and `paymentDueDay` (1–31); all three SHALL be range-validated on create and update and stored for `CREDIT_CARD` wallets; no statement or due-date computation is required in this change set.
 
 #### Scenario: Statement day out of range is rejected
 - **WHEN** a wallet is created with `statementDay` 32
@@ -50,11 +54,15 @@ A wallet MAY carry `creditLimit` (≥ 0), `statementDay` (1–31) and `paymentDu
 
 ### Requirement: Archived wallets keep history
 
-Archiving a wallet SHALL set `archived` true; archived wallets SHALL be excluded from default wallet listings and wallet pickers, while their transactions and historical reports remain readable.
+Archiving a wallet SHALL set `archived` true; archived wallets SHALL be excluded from default wallet listings and wallet pickers unless `includeArchived=true` is passed to `GET /api/wallets`, while their transactions and historical reports remain readable.
 
 #### Scenario: Archived wallet hidden from default list
-- **WHEN** a wallet is archived and the wallet list is requested without an explicit include-archived flag
+- **WHEN** a wallet is archived and `GET /api/wallets` is called without `includeArchived=true`
 - **THEN** the archived wallet is absent from the listing
+
+#### Scenario: Archived wallet listed on request
+- **WHEN** a wallet is archived and `GET /api/wallets?includeArchived=true` is called
+- **THEN** the archived wallet is present in the listing
 
 #### Scenario: Archived wallet history still readable
 - **WHEN** a transaction belongs to an archived wallet
@@ -62,7 +70,7 @@ Archiving a wallet SHALL set `archived` true; archived wallets SHALL be excluded
 
 ### Requirement: Wallet exclusion from reports
 
-When a wallet's `excludeFromReport` is true, its transactions SHALL NOT count in income/expense report aggregates, while its ledger rows remain visible and its `currentBalance` still moves.
+When a wallet's `excludeFromReport` is true, its transactions SHALL NOT count in income/expense report aggregates, category breakdowns, budgets or event totals, while its ledger rows remain visible and its `currentBalance` still moves.
 
 #### Scenario: Excluded wallet omitted from report totals
 - **WHEN** a transaction of −100 is recorded on a wallet with `excludeFromReport` true
